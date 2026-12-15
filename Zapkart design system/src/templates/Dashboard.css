@@ -1,0 +1,12 @@
+/* Dashboard layout glue. Even values only. */
+.db-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 360px); gap: 16px; margin-top: 16px; align-items: start; }
+.db-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.db-card-list { padding: 6px 8px; }
+.db-time { width: 64px; flex: none; font-variant-numeric: tabular-nums; }
+.db-task-end { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.db-task-end > .mn-badge, .db-task-end > .mn-count { margin-left: 0; }
+.db-draft { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border-subtle); }
+.db-draft:last-child { border-bottom: 0; padding-bottom: 0; }
+.db-measure + .db-measure { margin-top: 16px; }
+.db-measure .mn-progress { margin-top: 6px; }
+@media (max-width: 1000px) { .db-grid { grid-template-columns: minmax(0, 1fr); } }

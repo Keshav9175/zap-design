@@ -1,0 +1,27 @@
+/* Clinical inbox: layout glue only. Even values throughout. */
+
+.ib-split { grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); }
+
+.ib-flags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.ib-time {
+  font-size: var(--fs-xs);
+  line-height: 1rem;
+  color: var(--fg-tertiary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  align-self: start;
+  padding-top: 2px;
+}
+.mn-list-item.is-unread .mn-list-sub { color: var(--fg); font-weight: var(--fw-medium); }
+
+.ib-read-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.ib-read-actions { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.ib-body { margin: 0; line-height: var(--lh-relaxed); max-width: 72ch; }
+.ib-composer { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.ib-note { padding: 6px 18px 14px; margin: 0; }
+.ib-section-icon { width: 16px; height: 16px; color: var(--fg-secondary); }
+
+@media (max-width: 900px) {
+  .ib-split { grid-template-columns: minmax(0, 1fr); }
+  .ib-read-head { flex-wrap: wrap; }
+}

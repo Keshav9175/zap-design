@@ -1,0 +1,13 @@
+/* Schedule layout glue. Even values only. */
+.sc-layout { display: grid; grid-template-columns: minmax(0, 1fr) 288px; height: 100%; min-height: 0; }
+.sc-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.sc-scroll { flex: 1; min-height: 0; overflow: auto; }
+.sc-side { display: flex; flex-direction: column; gap: 16px; padding: 16px; border-left: 1px solid var(--border); background: var(--bg-subtle); overflow: auto; }
+.sc-side .mn-cal { width: 100%; }
+.sc-date { margin: 0 4px; white-space: nowrap; }
+.sc-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+@media (max-width: 900px) {
+  .sc-layout { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .sc-scroll { flex: none; max-height: 70vh; }
+  .sc-side { border-left: 0; border-top: 1px solid var(--border); }
+}

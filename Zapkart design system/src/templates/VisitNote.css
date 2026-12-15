@@ -1,0 +1,18 @@
+/* Visit note layout glue. Even values only. */
+.vn-sub { color: var(--fg-tertiary); font-weight: 400; }
+.vn-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 20px; max-width: 1360px; margin: 0 auto; }
+@media (min-width: 1100px) { .vn-layout { grid-template-columns: minmax(0, 1fr) 360px; align-items: start; } }
+.vn-main, .vn-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.vn-layout .mn-note .mn-card-header { flex-wrap: wrap; }
+.vn-layout .mn-note-text p { margin: 0 0 8px; }
+.vn-layout .mn-note-text p:last-child { margin-bottom: 0; }
+.vn-vitals { margin: 4px 0 12px; }
+.vn-pain { margin-top: 12px; max-width: 480px; }
+.vn-codes { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 12px; }
+.vn-code-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr) 76px; gap: 8px; align-items: center; cursor: pointer; }
+.vn-code-conf { display: flex; align-items: center; gap: 6px; }
+.vn-code-conf .mn-progress { flex: 1; }
+@media (max-width: 640px) {
+  .vn-layout { padding: 12px; }
+  .vn-hide-sm { display: none !important; }
+}

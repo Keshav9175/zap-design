@@ -1,0 +1,13 @@
+/* Billing: layout glue the library does not cover. Even values only. */
+.claims-toolbar { padding-inline: 0; }
+.claims-card { overflow: hidden; }
+.claims-table { min-width: 1080px; }
+.claims-elig { display: inline-flex; align-items: center; gap: var(--s-2); }
+.claims-search { width: min(280px, 100%); }
+.claims-bulk { flex-wrap: wrap; justify-content: center; }
+.claims-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); width: 100%; }
+@media (max-width: 640px) {
+  .claims-search { width: 100%; }
+  .claims-foot { flex-wrap: wrap; }
+  .claims-hide-sm { display: none !important; }
+}

@@ -1,0 +1,22 @@
+/* Patient chart: layout glue the library does not cover. Even values only. */
+.chart-subbar { position: sticky; top: 0; z-index: 3; background: var(--bg-surface); }
+.chart-subbar .mn-tabs { min-width: 0; }
+.chart-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); padding: var(--s-5); max-width: 1440px; margin: 0 auto; }
+@media (min-width: 1100px) { .chart-body { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; } }
+.chart-panel, .chart-side { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
+.chart-panel[hidden] { display: none; }
+.chart-body .mn-card-header { flex-wrap: wrap; }
+.chart-body .mn-vital .mn-spark { height: 24px; }
+.chart-list-body { padding-block: var(--s-1); }
+.chart-stack { display: flex; flex-direction: column; gap: var(--s-2-5); }
+.chart-toolbar { padding: 0; }
+.labs-table, .visits-table { min-width: 760px; }
+.lab-trend { display: flex; align-items: center; gap: var(--s-2); }
+.lab-trend .mn-spark { width: 64px; height: 20px; flex: none; }
+@media (max-width: 640px) {
+  .chart-body { padding: var(--s-3); }
+  .chart-banner.mn-patient-banner { padding: var(--s-3); }
+  .chart-body .mn-med { grid-template-columns: auto minmax(0, 1fr); }
+  .chart-body .mn-med-meta { grid-column: 2; justify-content: flex-start; }
+  .chart-hide-sm { display: none !important; }
+}

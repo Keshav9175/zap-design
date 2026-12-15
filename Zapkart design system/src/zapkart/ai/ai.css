@@ -1,0 +1,10 @@
+/* AI pattern additions not covered by components.css. Even values only. */
+.mn-suggestions { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.mn-suggest-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; }
+
+.mn-seq-delay { display: inline-flex; align-items: center; gap: 6px; margin: -2px -6px; padding: 2px 6px; border: 0; border-radius: var(--r-xs); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.mn-seq-delay:hover { background: var(--bg-hover); color: var(--fg); }
+
+.mn-ai-suggestion-text p { margin: 0; }
+.mn-ai-suggestion-text p + p { margin-top: 8px; }
+.mn-ai-suggestion-text.is-editing { margin: -4px -6px; padding: 4px 6px; border-radius: var(--r-xs); background: var(--bg-surface); box-shadow: 0 0 0 1px var(--border-focus), 0 0 0 4px var(--focus-ring); outline: none; }

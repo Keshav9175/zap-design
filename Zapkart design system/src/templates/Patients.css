@@ -1,0 +1,18 @@
+/* Care gap worklist: layout glue only. Even values throughout. */
+
+.pt-detail { display: flex; flex-direction: column; }
+.pt-detail > .mn-panel-section:last-of-type { flex: 1; }
+
+.pt-foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 8px;
+  padding: 12px 20px;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border);
+}
+.pt-foot .mn-btn--primary { flex: 1; }
+
+.pt-note { padding: 6px 18px 14px; margin: 0; }
+.pt-gap-tags { margin-bottom: 12px; }

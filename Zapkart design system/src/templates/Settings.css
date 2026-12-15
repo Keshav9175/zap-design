@@ -1,0 +1,37 @@
+/* Settings: layout glue only. Even values throughout. */
+
+.mn-topbar .mn-breadcrumb { flex-wrap: nowrap; }
+
+.st-table { min-width: 880px; }
+.st-table tbody tr { cursor: pointer; }
+
+/* Opens the drawer from the signal name: the keyboard path into a row. */
+.st-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 2px;
+}
+.st-open:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus-ring); }
+
+/* Tag-hue swatch (signals carry their hue only as a small square). */
+.st-swatch { width: 14px; height: 14px; border-radius: var(--r-xs); background: var(--_sw, var(--tag-slate)); flex: none; }
+.st-swatch--lg { width: 18px; height: 18px; border-radius: 6px; }
+.st-drawer-title { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+
+.st-panel { display: flex; flex-direction: column; gap: 24px; }
+.st-card-body { display: flex; flex-direction: column; gap: 16px; }
+.st-toolbar { padding-inline: 0; }
+.st-hint { display: inline-flex; align-items: flex-start; gap: 6px; }
+.st-hint svg { width: 14px; height: 14px; margin-top: 2px; flex: none; }
+.st-conditions { display: flex; flex-direction: column; }
+
+@media (max-width: 640px) {
+  .st-hide-sm { display: none !important; }
+}
