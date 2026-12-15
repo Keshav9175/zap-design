@@ -28,6 +28,7 @@
   --bg-selected: light-dark(var(--brand-25), rgb(3 176 102 / 0.12));
   --border-focus: light-dark(var(--brand-700), var(--brand-300));
   --focus-ring: light-dark(rgb(0 122 71 / 0.55), rgb(111 211 163 / 0.6));
+  --field-focus: var(--brand-500); /* the logo green */
 
   --tint-mint: light-dark(#ddf2e6, #1d2b23);
   --tint-butter: light-dark(#faeed4, #2e281a);

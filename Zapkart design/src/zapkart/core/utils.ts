@@ -48,17 +48,29 @@ export function useClickOutside(
   }, [active]);
 }
 
-/** Call `handler` when Escape is pressed while `active`. */
+const escapes: object[] = [];
+
+/** Call `handler` when Escape is pressed while `active`. With several open, only the last one opened closes. */
 export function useEscape(handler: () => void, active = true) {
   const saved = useRef(handler);
   saved.current = handler;
   useEffect(() => {
     if (!active) return;
+    const me = {};
+    escapes.push(me);
+    let top = false;
+    // Read who is on top before any handler runs, so one press closes one thing
+    const look = () => { top = escapes[escapes.length - 1] === me; };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') saved.current();
+      if (e.key === 'Escape' && top) saved.current();
     };
+    document.addEventListener('keydown', look, true);
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    return () => {
+      escapes.splice(escapes.indexOf(me), 1);
+      document.removeEventListener('keydown', look, true);
+      document.removeEventListener('keydown', onKey);
+    };
   }, [active]);
 }
 
@@ -125,5 +137,6 @@ export function initials(name: string): string {
 
 /** Public asset URL that respects Vite's base path. */
 export function asset(path: string): string {
-  return import.meta.env.BASE_URL + path.replace(/^\//, '');
+  // A photo the person just picked already has a full address
+  return /^(blob|data|https?):/.test(path) ? path : import.meta.env.BASE_URL + path.replace(/^\//, '');
 }

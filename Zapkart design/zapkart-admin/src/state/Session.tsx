@@ -1,12 +1,13 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { useContext, useMemo, useState, type ReactNode } from 'react';
+import { AuthCtx, SessionCtx } from './contexts';
 import type { Permission, Role } from '@admin/access/permissions';
 import type { Staff, StoreRecord } from '@admin/data/types';
 import { useAdmin } from './AdminData';
 
 /** What the current screen should pretend, so every state can be looked at. */
-export type ScreenState = 'ready' | 'loading' | 'empty' | 'error' | 'offline';
+export type ScreenState = 'ready' | 'loading' | 'empty' | 'error' | 'offline' | 'crash';
 
-interface SessionValue {
+export interface SessionValue {
   user: Staff;
   role: Role;
   can: (permission: Permission) => boolean;
@@ -25,7 +26,7 @@ interface SessionValue {
   setScreen: (s: ScreenState) => void;
 }
 
-interface AuthValue {
+export interface AuthValue {
   userId: string | null;
   logIn: (id: string) => void;
   logOut: () => void;
@@ -35,8 +36,6 @@ interface AuthValue {
   setScreen: (s: ScreenState) => void;
 }
 
-const AuthCtx = createContext<AuthValue | null>(null);
-const SessionCtx = createContext<SessionValue | null>(null);
 const KEY = 'zapkart-admin-user';
 
 export function useAuth(): AuthValue {

@@ -134,6 +134,10 @@
   --border-strong: light-dark(#dcdbda, #3b3a37);
   --border-focus: light-dark(#2a6ccb, #598de0);
   --focus-ring: light-dark(rgb(42 108 203 / 0.28), rgb(89 141 224 / 0.45));
+  /* A field that is being typed in: a thin line and a soft glow */
+  --field-focus: var(--border-focus);
+  --field-glow: color-mix(in srgb, var(--field-focus) 16%, transparent);
+  --field-glow-error: color-mix(in srgb, var(--danger) 14%, transparent);
 
   /* Actions */
   --action-secondary: light-dark(rgb(17 17 17 / 0.06), rgb(255 255 255 / 0.08));
@@ -162,6 +166,7 @@
   --warning-fg: light-dark(#864700, #ffbd7e);
 
   --danger: light-dark(#e8400d, #f47146);
+  --danger-action: light-dark(#d63a0c, #f47146);
   --danger-hover: light-dark(#aa3100, #fa9772);
   --danger-subtle: light-dark(#ffece6, rgb(244 113 70 / 0.15));
   --danger-fg: light-dark(#aa3100, #ffb99d);

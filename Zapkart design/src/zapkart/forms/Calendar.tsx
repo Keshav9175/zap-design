@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type HTMLAttributes, type KeyboardEvent } from 'react';
-import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
-import { cx, useClickOutside, useControllable } from '../core/utils';
+import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
+import { cx, useControllable } from '../core/utils';
 import { Button } from '../primitives/Button';
-import { useFieldControl } from './Field';
+import { Picker } from './Picker';
 
 /* ------------------------------------------------------------ Date helpers */
 
@@ -24,6 +24,11 @@ const key = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`
 function formatDate(d: Date, opts: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', year: 'numeric' }) {
   return d.toLocaleDateString('en-US', opts);
 }
+
+/** "15 Dec 2026" */
+const shortDate = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+/** The day that takes focus when a calendar opens. */
+const DAY = '.mn-cal-day[tabindex="0"]';
 
 /* --------------------------------------------------------------- Calendar */
 
@@ -202,7 +207,7 @@ export interface DatePickerProps {
   defaultValue?: Date | null;
   onChange?: (date: Date) => void;
   placeholder?: string;
-  /** Trigger text. Defaults to "Dec 15, 2026". */
+  /** Trigger text. Defaults to "15 Dec 2026". */
   format?: (date: Date) => string;
   today?: Date;
   events?: Date[];
@@ -214,70 +219,16 @@ export interface DatePickerProps {
   'aria-label'?: string;
 }
 
-/** A trigger that opens a Calendar popover. Use a native date input for dates people know by heart (DOB). */
+/** One date from our calendar. */
 export function DatePicker({
-  value, defaultValue = null, onChange, placeholder = 'Pick a date', format = (d) => formatDate(d), today, events, isDateDisabled,
-  disabled, invalid, id, className, ...rest
+  value, defaultValue = null, onChange, placeholder = 'Pick a date', format = shortDate, today, events, isDateDisabled, ...rest
 }: DatePickerProps) {
   const [date, setDate] = useControllable<Date | null>(value, defaultValue, onChange as ((d: Date | null) => void) | undefined);
   const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const wired = useFieldControl({ id, disabled }, invalid);
-  useClickOutside([rootRef], () => setOpen(false), open);
-
-  // Focus the selected (or today's) day when the popover opens.
-  useEffect(() => {
-    if (!open) return;
-    rootRef.current?.querySelector<HTMLButtonElement>('.mn-cal-day[tabindex="0"]')?.focus();
-  }, [open]);
-
-  const close = () => {
-    setOpen(false);
-    triggerRef.current?.focus();
-  };
-
   return (
-    <div
-      ref={rootRef}
-      className={cx('mn-combobox mn-datepicker', open && 'is-open', className)}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape' && open) {
-          e.stopPropagation();
-          close();
-        }
-      }}
-    >
-      <button
-        ref={triggerRef}
-        type="button"
-        className={cx('mn-combobox-trigger', wired.invalid && 'is-invalid')}
-        id={wired.id}
-        disabled={wired.disabled}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-describedby={wired['aria-describedby']}
-        aria-invalid={wired['aria-invalid']}
-        aria-label={rest['aria-label']}
-        onClick={() => setOpen((v) => !v)}
-      >
-        <CalendarDays aria-hidden />
-        <span className={cx(!date && 'is-placeholder')}>{date ? format(date) : placeholder}</span>
-        <ChevronDown aria-hidden />
-      </button>
-      {open && (
-        <Calendar
-          value={date}
-          today={today}
-          events={events}
-          isDateDisabled={isDateDisabled}
-          onChange={(d) => {
-            setDate(d);
-            close();
-          }}
-        />
-      )}
-    </div>
+    <Picker {...rest} open={open} onOpenChange={setOpen} icon={CalendarDays} text={date ? format(date) : ''} placeholder={placeholder} focus={DAY}>
+      <Calendar value={date} defaultMonth={date ?? undefined} today={today} events={events} isDateDisabled={isDateDisabled} onChange={(d) => { setDate(d); setOpen(false); }} />
+    </Picker>
   );
 }
 
@@ -294,44 +245,34 @@ export interface DateRangeProps {
   value?: DateRangeValue;
   defaultValue?: DateRangeValue;
   onChange?: (value: DateRangeValue) => void;
+  /** First and last day people can pick, as ISO dates. */
   min?: string;
   max?: string;
-  fromLabel?: string;
-  toLabel?: string;
+  placeholder?: string;
+  today?: Date;
   disabled?: boolean;
+  invalid?: boolean;
+  id?: string;
   className?: string;
+  'aria-label'?: string;
 }
 
-/** Two native date inputs joined in one box. The end date can't be before the start. */
-export function DateRange({
-  value, defaultValue = { from: '', to: '' }, onChange, min, max, fromLabel = 'From', toLabel = 'To', disabled, className,
-}: DateRangeProps) {
+const fromIso = (s: string) => { if (!s) return null; const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const toIso = (d: Date | null) => (d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : '');
+
+/** A first and a last day from one calendar. Closes after the second click. */
+export function DateRange({ value, defaultValue = { from: '', to: '' }, onChange, min, max, placeholder = 'Pick dates', today, ...rest }: DateRangeProps) {
   const [range, setRange] = useControllable(value, defaultValue, onChange);
-  const wired = useFieldControl({ disabled });
+  const [draft, setDraft] = useState<CalendarRange | null>(null);
+  const [open, setOpen] = useState(false);
+  const [start, end] = [fromIso(range.from), fromIso(range.to)];
+  const toggle = (next: boolean) => { setOpen(next); setDraft(null); };
   return (
-    <div className={cx('mn-date-range', wired.invalid && 'is-invalid', className)}>
-      <input
-        type="date"
-        id={wired.id}
-        aria-label={fromLabel}
-        aria-describedby={wired['aria-describedby']}
-        disabled={wired.disabled}
-        min={min}
-        max={range.to || max}
-        value={range.from}
-        onChange={(e) => setRange({ ...range, from: e.target.value })}
+    <Picker {...rest} open={open} onOpenChange={toggle} icon={CalendarDays} text={start && end ? `${shortDate(start)} – ${shortDate(end)}` : ''} placeholder={placeholder} focus={DAY}>
+      <Calendar
+        mode="range" value={draft ?? { start, end }} defaultMonth={end ?? undefined} today={today} isDateDisabled={(day) => (!!min && toIso(day) < min) || (!!max && toIso(day) > max)}
+        onChange={(r) => { if (r.start && r.end) { setRange({ from: toIso(r.start), to: toIso(r.end) }); toggle(false); } else setDraft(r); }}
       />
-      <span aria-hidden>–</span>
-      <input
-        type="date"
-        aria-label={toLabel}
-        aria-describedby={wired['aria-describedby']}
-        disabled={wired.disabled}
-        min={range.from || min}
-        max={max}
-        value={range.to}
-        onChange={(e) => setRange({ ...range, to: e.target.value })}
-      />
-    </div>
+    </Picker>
   );
 }

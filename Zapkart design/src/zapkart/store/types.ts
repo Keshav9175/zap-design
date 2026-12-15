@@ -82,6 +82,9 @@ export interface DeliveryLocation {
   label: string;
   line: string;
   pincode: string;
+  /** Who takes the order at the door. */
+  receiver?: string;
+  phone?: string;
 }
 
 export interface CartLine {
@@ -98,9 +101,21 @@ export interface Bill {
   savings: number;
   delivery: number;
   handling: number;
+  /** What the coupon takes off. 0 without one, or while the order is too small for it. */
+  couponOff: number;
   total: number;
   /** Amount still needed for free delivery. 0 once reached. */
   toFreeDelivery: number;
+}
+
+export interface Coupon {
+  code: string;
+  /** "10% off, up to ₹50". */
+  title: string;
+  /** Item total it starts working from. */
+  minOrder: number;
+  /** Rupees off, or a share of the items with a limit. */
+  off: number | { percent: number; upTo: number };
 }
 
 export interface BillRules {

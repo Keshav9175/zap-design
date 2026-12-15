@@ -1,4 +1,4 @@
-import { Boxes, ChartColumn, House, History, LayoutList, ReceiptText, Settings, ShieldCheck, ShoppingBasket, Store, UserCog, Users } from 'lucide-react';
+import { Warehouse, ChartColumn, House, History, LayoutList, ReceiptText, Settings, ShoppingBasket, Store, UserCog, Users } from 'lucide-react';
 import type { IconType } from '@/zapkart';
 import type { Permission, Scope } from './permissions';
 
@@ -27,8 +27,7 @@ export const navigation: NavSection[] = [
   {
     id: 'operations', title: 'Operations', items: [
       { to: '/orders', label: 'Orders', icon: ReceiptText, needs: 'orders.view', count: 'orders' },
-      { to: '/inventory', label: 'Inventory', icon: Boxes, needs: 'inventory.view', count: 'stock' },
-      { to: '/stores', label: 'Stores', storeLabel: 'My store', icon: Store, needs: 'stores.view' },
+      { to: '/inventory', label: 'Inventory', icon: Warehouse, needs: 'inventory.view', count: 'stock' },
     ],
   },
   {
@@ -39,9 +38,9 @@ export const navigation: NavSection[] = [
   },
   {
     id: 'people', title: 'People', items: [
-      { to: '/customers', label: 'Customers', icon: Users, needs: 'customers.view' },
+      { to: '/stores', label: 'Stores', storeLabel: 'My store', icon: Store, needs: 'stores.view' },
+      { to: '/shoppers', label: 'Shoppers', icon: Users, needs: 'customers.view' },
       { to: '/staff', label: 'Staff', storeLabel: 'My team', icon: UserCog, needs: 'staff.view' },
-      { to: '/roles', label: 'Roles', icon: ShieldCheck, needs: 'roles.manage' },
     ],
   },
   {
@@ -50,7 +49,7 @@ export const navigation: NavSection[] = [
       { to: '/activity', label: 'Activity log', icon: History, needs: 'activity.view' },
     ],
   },
-  { id: 'settings', items: [{ to: '/settings', label: 'Settings', icon: Settings, needs: 'settings.manage' }] },
+  { id: 'settings', items: [{ to: '/settings', label: 'Settings', icon: Settings }] },
 ];
 
 export const visibleNavigation = (permissions: readonly Permission[]) =>

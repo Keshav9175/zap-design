@@ -46,10 +46,10 @@ export interface StatusProps extends HTMLAttributes<HTMLSpanElement> {
   tone?: 'neutral' | 'primary' | 'success' | 'warning' | 'danger' | 'ai';
 }
 
-/** A haloed dot plus label for queue states: Scheduled, Checked in, With provider, No-show. */
+/** A state shown as a soft coloured badge: Active, Invited, Paused. The colour follows the tone. */
 export function Status({ tone = 'neutral', className, children, ...rest }: StatusProps) {
   return (
-    <span className={cx('mn-status', tone !== 'neutral' && `mn-status--${tone}`, className)} {...rest}>
+    <span className={cx('mn-badge', `mn-badge--${tone}`, className)} {...rest}>
       {children}
     </span>
   );

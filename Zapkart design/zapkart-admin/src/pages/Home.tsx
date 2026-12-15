@@ -7,11 +7,10 @@ import { ProductCell, StockDialog, StockLevel, StockTag, type StockTarget } from
 import { Screen } from '@admin/components/Screen';
 import { DashboardSkeleton, State } from '@admin/components/States';
 import { StoreStatusTag, StoreSwitch } from '@admin/components/Store';
-import { longDayOf } from '@admin/data/clock';
 import { isActive, isLate, itemCount, lineInfo, orderTotal, stockLevel } from '@admin/data/rules';
 import type { Order } from '@admin/data/types';
 import { change, useStoreTotals } from '@admin/state/metrics';
-import { useAdmin } from '@admin/state/AdminData';
+import { useAdmin, useNow } from '@admin/state/AdminData';
 import { useSession } from '@admin/state/Session';
 import { useState } from 'react';
 
@@ -32,7 +31,8 @@ const percent = (value: number, before: number, moreIsGood = true): StatProps['d
 };
 
 function SalesStats() {
-  const { now, settings } = useAdmin();
+  const { settings } = useAdmin();
+  const now = useNow();
   const { shownStores, screen } = useSession();
   const t = useStoreTotals(shownStores.map((s) => s.id));
   const active = useMyOrders().filter(isActive);
@@ -61,11 +61,12 @@ function HourlyOrders() {
 }
 
 function StoresToday() {
-  const { products, settings, now } = useAdmin();
+  const { products, settings } = useAdmin();
+  const now = useNow();
   const orders = useMyOrders();
   const { shownStores } = useSession();
   const go = useNavigate();
-  const rows = shownStores.map((store) => {
+  const rows = shownStores.filter((s) => s.status !== 'closed').map((store) => {
     const mine = orders.filter((o) => o.storeId === store.id);
     const good = mine.filter((o) => o.status !== 'cancelled');
     return { store, orders: good.length, sales: good.reduce((n, o) => n + orderTotal(o, products, settings).total, 0), waiting: mine.filter(isActive).length, late: mine.filter((o) => isLate(o, now, settings)).length };
@@ -77,7 +78,7 @@ function StoresToday() {
           { key: 'name', header: 'Store', strong: true, render: (r) => r.store.name },
           { key: 'status', header: 'Status', render: (r) => <StoreStatusTag store={r.store} />, className: 'adm-hide-phone' },
           { key: 'orders', header: 'Orders', numeric: true, sortable: true },
-          { key: 'sales', header: 'Sales', numeric: true, sortable: true, render: (r) => rupees(r.sales) },
+          { key: 'sales', header: 'Sales', numeric: true, sortable: true, className: 'adm-key', render: (r) => rupees(r.sales) },
           { key: 'waiting', header: 'Waiting', numeric: true, sortable: true, className: 'adm-hide-phone' },
           { key: 'late', header: 'Late', numeric: true, sortable: true, render: (r) => <span className={r.late ? 'adm-bad' : 'u-muted'}>{r.late}</span> },
         ]} />
@@ -185,7 +186,7 @@ function StockHome() {
   return (
     <>
       <StatRow>
-        <Stat label="Out of stock" icon={PackageX} value={of('out').length} foot="Customers can’t buy these" />
+        <Stat label="Out of stock" icon={PackageX} value={of('out').length} foot="Shoppers can’t buy these" />
         <Stat label="Running low" icon={TriangleAlert} value={of('low').length} foot="At or under the alert level" />
         <Stat label="Hidden" icon={EyeOff} value={of('hidden').length} foot="Turned off by the store" />
       </StatRow>
@@ -227,7 +228,8 @@ function CatalogHome() {
 }
 
 function SupportHome() {
-  const { now, settings } = useAdmin();
+  const { settings } = useAdmin();
+  const now = useNow();
   const orders = useMyOrders();
   const late = orders.filter((o) => isLate(o, now, settings));
   const refunds = orders.filter((o) => o.payment.state === 'refund-requested');
@@ -243,12 +245,12 @@ const layouts = { network: NetworkHome, store: StoreHome, packing: PackingHome, 
 
 export default function Home() {
   const { user, role, store } = useSession();
-  const { now } = useAdmin();
+  const now = useNow();
   const Layout = layouts[role.home];
   const hour = new Date(now).getHours();
   return (
     <Screen
-      title={`Good ${hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, ${user.name.split(' ')[0]}`} description={[longDayOf(now), store?.name].filter(Boolean).join(' · ')}
+      title={`Good ${hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, ${user.name.split(' ')[0]}`}
       badge={store && role.home === 'store' ? <StoreStatusTag store={store} /> : undefined} actions={store && role.home === 'store' ? <StoreSwitch store={store} /> : undefined} skeleton={<DashboardSkeleton />}
     >
       <div className="adm-stack"><Layout /></div>

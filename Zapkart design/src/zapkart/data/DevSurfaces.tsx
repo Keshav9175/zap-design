@@ -1,4 +1,5 @@
 import { useMemo, useState, type HTMLAttributes, type ReactNode } from 'react';
+import { MenuSelect } from '../navigation/Menu';
 import { ChevronRight, Eye, EyeOff, Pause, Play, RotateCw, Trash2 } from 'lucide-react';
 import { cx } from '../core/utils';
 import { Button } from '../primitives/Button';
@@ -116,11 +117,10 @@ export function LogViewer({ lines, title = 'Logs', live, paused, onPausedChange,
           {title}
         </span>
         <span className="mn-spacer" />
-        <select className="mn-logs-filter" value={level} onChange={(e) => setLevel(e.target.value as typeof level)} aria-label="Minimum level">
-          <option value="all">All levels</option>
-          <option value="warn">Warnings and errors</option>
-          <option value="error">Errors only</option>
-        </select>
+        <MenuSelect
+          aria-label="Minimum level" align="end" value={level} onChange={(v) => setLevel(v as typeof level)} trigger={(o) => <button type="button" className="mn-logs-filter">{o?.label}</button>}
+          options={[{ value: 'all', label: 'All levels' }, { value: 'warn', label: 'Warnings and errors' }, { value: 'error', label: 'Errors only' }]}
+        />
         {live && (
           <Button size="xs" variant="ghost" icon={paused ? Play : Pause} onClick={() => onPausedChange?.(!paused)}>
             {paused ? 'Resume' : 'Pause'}

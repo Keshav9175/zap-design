@@ -1,18 +1,22 @@
 import { lazy } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router';
+import { createBrowserRouter, Navigate, Route, RouterProvider, Routes } from 'react-router';
 import { ZapKartProvider } from '@/zapkart';
 import { AppFrame } from '@admin/components/AppFrame';
 import { Screen } from '@admin/components/Screen';
 import { NotFound } from '@admin/components/States';
-import { Login, Profile, Settings } from '@admin/pages/Account';
+import { Login } from '@admin/pages/Account';
+import { AppCrash } from '@admin/components/Crash';
 import Home from '@admin/pages/Home';
 import Inventory from '@admin/pages/Inventory';
 import { ActivityLog, Reports } from '@admin/pages/Insights';
 import Orders, { OrderDetail } from '@admin/pages/Orders';
-import { Customers, Staff } from '@admin/pages/People';
-import Products, { Categories, ProductEdit } from '@admin/pages/Products';
-import Roles, { RoleEdit } from '@admin/pages/Roles';
-import Stores, { StoreDetail, StoreNew } from '@admin/pages/Stores';
+import StoreNew from '@admin/pages/StoreNew';
+import { Shoppers, Staff } from '@admin/pages/People';
+import Categories from '@admin/pages/Categories';
+import Products, { ProductEdit } from '@admin/pages/Products';
+import { RoleEdit } from '@admin/pages/Roles';
+import { Settings } from '@admin/pages/Settings';
+import Stores, { StoreDetail } from '@admin/pages/Stores';
 import { AdminDataProvider, useAdmin } from '@admin/state/AdminData';
 import { AuthProvider, SessionProvider, useAuth } from '@admin/state/Session';
 
@@ -40,15 +44,16 @@ function Pages() {
           <Route path="products/new" element={<ProductEdit />} />
           <Route path="products/:id" element={<ProductEdit />} />
           <Route path="categories" element={<Categories />} />
-          <Route path="customers" element={<Customers />} />
+          <Route path="partners/*" element={<Navigate to="/stores" replace />} />
+          <Route path="shoppers" element={<Shoppers />} />
           <Route path="staff" element={<Staff />} />
-          <Route path="roles" element={<Roles />} />
-          <Route path="roles/new" element={<RoleEdit />} />
-          <Route path="roles/:id" element={<RoleEdit />} />
+          <Route path="roles/*" element={<Navigate to="/settings/roles" replace />} />
           <Route path="reports" element={<Reports />} />
           <Route path="activity" element={<ActivityLog />} />
-          <Route path="settings" element={<Settings />} />
-          <Route path="profile" element={<Profile />} />
+          <Route path="settings/:section?" element={<Settings />} />
+          <Route path="settings/roles/new" element={<RoleEdit />} />
+          <Route path="settings/roles/:id" element={<RoleEdit />} />
+          <Route path="profile" element={<Navigate to="/settings/profile" replace />} />
           <Route path="*" element={<Screen title="Page not found"><NotFound /></Screen>} />
         </Route>
       </Routes>
@@ -56,17 +61,14 @@ function Pages() {
   );
 }
 
+const router = createBrowserRouter([{ errorElement: <AppCrash />, children: [{ path: '/components', element: <Components /> }, { path: '*', element: <Pages /> }] }]);
+
 export default function App() {
   return (
     <ZapKartProvider defaultTheme="light">
       <AdminDataProvider>
         <AuthProvider>
-          <BrowserRouter>
-            <Routes>
-              <Route path="/components" element={<Components />} />
-              <Route path="*" element={<Pages />} />
-            </Routes>
-          </BrowserRouter>
+          <RouterProvider router={router} />
         </AuthProvider>
       </AdminDataProvider>
     </ZapKartProvider>

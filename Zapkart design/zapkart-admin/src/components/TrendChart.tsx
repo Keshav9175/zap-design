@@ -44,7 +44,7 @@ export function TrendChart({ label, points, format, valueName, beforeName = 'Per
           )}
         </div>
       ) : (
-        <Table caption={label} density="compact" wrap="flush" maxHeight={height + 44} rowKey="label" rows={points}
+        <Table caption={label} density="compact" wrap="flush" maxHeight={height + 48} rowKey="label" rows={points}
           columns={[{ key: 'label', header: 'Date' }, { key: 'value', header: valueName, numeric: true, render: (r) => format(r.value) }, ...(compare ? [{ key: 'before', header: beforeName, numeric: true, render: (r: TrendChartProps['points'][number]) => format(r.before ?? 0) }] : [])]} />
       )}
     </div>

@@ -1,14 +1,14 @@
 import { Link, useNavigate } from 'react-router';
-import { billRules, categories, findCategory, products } from '@/data/shop';
+import { billRules, categories, coupons, findCategory, products } from '@/data/shop';
 import { useShop } from '@/state/shop-context';
-import { CartDrawer, CartItem, defaultPack, isSoldOut, useToast, type CartLine } from '@/zapkart';
+import { CartDrawer, CartItem, CouponRow, defaultPack, isSoldOut, useToast, type CartLine } from '@/zapkart';
 
 /** Suggestions only appear when the goal is this close, in rupees. */
 const NEAR = 100;
 
 /** CartDrawer joined to the cart. One copy lives in StoreLayout and opens over every page. */
 export function ShopCart() {
-  const { bill, store, location, lines, cartOpen, closeCart, limitOf, setQuantity, inStore } = useShop();
+  const { bill, coupon, setCoupon, store, location, lines, cartOpen, closeCart, limitOf, setQuantity, inStore } = useShop();
   const { toast } = useToast();
   const navigate = useNavigate();
   // One small extra that is enough to make delivery free. Nothing is suggested otherwise.
@@ -48,6 +48,7 @@ export function ShopCart() {
       freeDeliveryFrom={billRules.freeDeliveryFrom}
       deliveryFee={billRules.deliveryFee}
       suggestions={suggestions.map(row)}
+      coupon={<CouponRow coupons={coupons} applied={coupon} itemTotal={bill.itemTotal} off={bill.couponOff} onChange={setCoupon} />}
       onCheckout={() => toast({ title: 'Checkout is not part of this design yet', text: 'The prototype stops at the cart.' })}
       onBrowse={() => {
         closeCart();

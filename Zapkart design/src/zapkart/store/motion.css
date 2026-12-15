@@ -107,24 +107,8 @@
 @keyframes mn-rise { from { transform: translateY(10px); opacity: 0; } }
 @keyframes mn-pop { 40% { transform: scale(1.4); } }
 .mn-freeship .mn-progress > span { transition-duration: 480ms; }
-.mn-freeship.is-done p svg { animation: mn-pop 420ms cubic-bezier(0.3, 1.6, 0.5, 1) 300ms; }
 .mn-cart-item { animation: mn-rise var(--dur-slow) var(--ease-out); }
 
-/* 8 Scroll: sections settle in as they enter. Browsers without support simply show them. */
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .mn-reveal { animation: mn-reveal linear both; animation-timeline: view(); animation-range: entry 0px entry 220px; }
-    /* Shelf cards close up from the right as the row arrives */
-    .mn-shelf.mn-reveal { animation: none; view-timeline-name: --shelf; }
-    .mn-shelf.mn-reveal .mn-shelf-track > li > * { animation: mn-close-up linear both; animation-timeline: --shelf; animation-range: entry 0px entry 260px; }
-    .mn-shelf-track > li:nth-child(2) { --_n: 1; } .mn-shelf-track > li:nth-child(3) { --_n: 2; } .mn-shelf-track > li:nth-child(4) { --_n: 3; }
-    .mn-shelf-track > li:nth-child(5) { --_n: 4; } .mn-shelf-track > li:nth-child(n + 6) { --_n: 5; }
-    .mn-story > img { animation: mn-drift linear both; animation-timeline: view(); }
-  }
-}
-@keyframes mn-reveal { from { transform: translateY(36px); } }
-@keyframes mn-close-up { from { transform: translateX(calc((var(--_n, 0) + 1) * 20px)); } }
-@keyframes mn-drift { from { transform: scale(1.1) translateY(-3%); } to { transform: scale(1.1) translateY(3%); } }
 
 @media (prefers-reduced-motion: reduce) {
   [class*='mn-art-'] { animation: none !important; }

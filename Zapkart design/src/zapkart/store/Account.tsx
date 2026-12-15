@@ -72,11 +72,14 @@ export interface AccountDialogProps {
   onDone: (user: AccountUser) => void;
 }
 
-const CODE_LENGTH = 4;
+const CODE_LENGTH = 6;
+/** "+91 ••••• •3875": enough to recognise, not enough to copy. */
+const hidePhone = (v: string) => `+91 ••••• •${v.replace(/\D/g, '').slice(-4)}`;
+/** "le•••@mail.com" */
+const hideEmail = (v: string) => v.replace(/^(.{1,2})[^@]*/, '$1•••');
 
 const isPhone = (text: string) => /^[6-9]\d{9}$/.test(text);
 const isEmail = (text: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(text);
-const spaced = (phone: string) => `+91 ${phone.slice(0, 5)} ${phone.slice(5)}`;
 
 /**
  * Log in takes a mobile number or an email. Sign up asks for a name and both. Then a code proves it is you.
@@ -96,7 +99,7 @@ export function AccountDialog({ mode, onModeChange, onClose, onDone }: AccountDi
   const signup = shown === 'signup';
   // "+91 98765 43210" and "98765-43210" are fine too.
   const digits = contact.replace(/^\+91|[\s-]/g, '');
-  const sentTo = signup ? spaced(phone) : isPhone(digits) ? spaced(digits) : contact.trim();
+  const sentTo = signup ? hidePhone(phone) : isPhone(digits) ? hidePhone(digits) : hideEmail(contact.trim());
 
   const close = () => {
     onClose();
@@ -133,7 +136,7 @@ export function AccountDialog({ mode, onModeChange, onClose, onDone }: AccountDi
       onClose={close}
       size="sm"
       title={step === 'code' ? 'Enter the code' : signup ? 'Create your account' : 'Log in'}
-      description={step === 'code' ? `Sent to ${sentTo}` : signup ? 'Save your addresses and see past orders.' : 'We’ll send you a code. No password needed.'}
+      description={step === 'code' ? `We sent a ${CODE_LENGTH}-digit code to ${sentTo}` : undefined}
     >
       <form key={`${shown}-${step}`} className="mn-account-form" onSubmit={submit} onChange={() => setErrors({})} noValidate>
         {step === 'details' ? (
@@ -157,8 +160,8 @@ export function AccountDialog({ mode, onModeChange, onClose, onDone }: AccountDi
             )}
           </>
         ) : (
-          <Field group label={`${CODE_LENGTH}-digit code`} error={errors.code} hint="This is a prototype, so any code works.">
-            <OTPInput length={CODE_LENGTH} autoFocus value={code} onChange={setCode} onComplete={finish} />
+          <Field group error={errors.code} hint="This is a prototype, so any code works.">
+            <OTPInput aria-label={`${CODE_LENGTH}-digit code`} length={CODE_LENGTH} autoFocus value={code} onChange={setCode} onComplete={finish} />
           </Field>
         )}
         <Button type="submit" variant="primary" size="lg" block>{step === 'code' ? (signup ? 'Create account' : 'Log in') : 'Continue'}</Button>

@@ -9,7 +9,7 @@ function Shelf({ shelf }: { shelf: ShelfData }) {
   // Sold-out products go to the end of the row.
   const items = [...shelf.products].sort((a, b) => Number(isSoldOut(inStore(a))) - Number(isSoldOut(inStore(b))));
   return (
-    <ProductRow className="mn-reveal" title={shelf.title} text={shelf.text} linkAs={Link} to={shelf.to}>
+    <ProductRow title={shelf.title} text={shelf.text} linkAs={Link} to={shelf.to}>
       {items.map((p) => <ShopProductCard key={p.id} product={p} />)}
     </ProductRow>
   );
@@ -34,7 +34,7 @@ export function HomePage() {
         <HeroCarousel slides={heroSlides(store)} linkAs={Link} />
       </div>
 
-      <section aria-labelledby="home-categories" className="mn-reveal">
+      <section aria-labelledby="home-categories">
         <SectionHeader title="Shop by category" headingId="home-categories" />
         <ul className="mn-cattiles">
           {categories.map((c) => (
@@ -46,7 +46,7 @@ export function HomePage() {
       <Shelf shelf={essentials} />
 
       <BestSellerWheel
-        className="mn-reveal"
+       
         title="Most ordered near you"
         text="Drag to see the favourite from every aisle."
         pattern="images/patterns/groceries.svg"
@@ -59,7 +59,7 @@ export function HomePage() {
         onQuantityChange={({ product, pack }, n) => setQuantity(product, pack, n)}
       />
 
-      <section aria-labelledby="home-offers" className="mn-reveal">
+      <section aria-labelledby="home-offers">
         <SectionHeader title="This week’s offers" headingId="home-offers" />
         <OfferGrid>
           {offers.map(({ id, ...offer }) => <OfferCard key={id} {...offer} linkAs={Link} />)}
@@ -81,7 +81,7 @@ export function HomePage() {
       <Shelf shelf={snacks} />
 
       <BudgetShelf
-        className="mn-reveal"
+       
         {...budget}
         products={budgetProducts.map(inStore)}
         linkAs={Link}
@@ -89,7 +89,7 @@ export function HomePage() {
         renderCard={(p) => <ShopProductCard key={p.id} product={p} />}
       />
 
-      <Faq className="mn-reveal" title="Common questions" items={faqs(store)} />
+      <Faq title="Common questions" items={faqs(store)} />
     </div>
   );
 }

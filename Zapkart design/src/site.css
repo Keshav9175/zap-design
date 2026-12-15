@@ -1,0 +1,4 @@
+/* Website only. No scrollbars anywhere: the page still scrolls by wheel, touch and keyboard,
+   and it keeps its width when the cart or a dialog opens, so nothing moves sideways. */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; }

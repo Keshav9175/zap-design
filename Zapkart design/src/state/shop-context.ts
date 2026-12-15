@@ -1,11 +1,14 @@
 import { createContext, useContext } from 'react';
-import type { Bill, CartLine, DeliveryLocation, Pack, Product, StoreBranch } from '@/zapkart/store/types';
+import type { Bill, CartLine, Coupon, DeliveryLocation, Pack, Product, StoreBranch } from '@/zapkart/store/types';
 
 export interface ShopState {
   location: DeliveryLocation;
   store: StoreBranch;
   lines: CartLine[];
   bill: Bill;
+  coupon?: Coupon;
+  /** null takes the coupon off. */
+  setCoupon: (code: string | null) => void;
   cartOpen: boolean;
   locationOpen: boolean;
   openCart: () => void;

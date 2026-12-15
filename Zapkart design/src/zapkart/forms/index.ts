@@ -11,6 +11,7 @@ export * from './OTPInput';
 export * from './Layout';
 export * from './Combobox';
 export * from './Calendar';
+export * from './TimePicker';
 export * from './TagInput';
 export * from './Upload';
 export * from './Specialized';

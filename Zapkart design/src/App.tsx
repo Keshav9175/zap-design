@@ -4,6 +4,7 @@ import { ZapKartProvider } from '@/zapkart';
 import { StoreLayout } from './layout/StoreLayout';
 import { HomePage } from './pages/HomePage';
 import { NextUpPage } from './pages/NextUpPage';
+import { ProductPage } from './pages/ProductPage';
 import { ShopProvider } from './state/ShopProvider';
 
 const PreviewPage = lazy(() => import('./pages/PreviewPage').then((m) => ({ default: m.PreviewPage })));
@@ -16,6 +17,7 @@ export default function App() {
           <Routes>
             <Route element={<StoreLayout />}>
               <Route index element={<HomePage />} />
+              <Route path="product/:id" element={<ProductPage />} />
               <Route path="*" element={<NextUpPage />} />
             </Route>
             <Route path="/preview" element={<Suspense fallback={null}><PreviewPage /></Suspense>} />

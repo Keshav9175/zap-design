@@ -1,27 +1,31 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { categories as initialCategories } from '@/data/shop';
 import { rupees, type Category } from '@/zapkart';
 import { defaultRoles, type Role } from '@admin/access/permissions';
 import { START } from '@admin/data/clock';
 import { initialCustomers, initialStaff, riders } from '@admin/data/people';
 import { initialActivity, initialProducts, initialSettings, seedInventory, seedOrders } from '@admin/data/seed';
+import { initialPartners } from '@admin/data/partners';
 import { initialStores } from '@admin/data/stores';
-import type { Activity, ActivityArea, CatalogProduct, Customer, Inventory, Order, OrderStatus, PlatformSettings, Staff, StoreRecord, StoreStatus } from '@admin/data/types';
+import type { Activity, ActivityArea, CatalogProduct, Customer, Inventory, Order, OrderStatus, Partner, PlatformSettings, Staff, StoreRecord, StoreStatus, SubCategory } from '@admin/data/types';
 import { nextStatus, orderTotal, statusInfo } from '@admin/data/rules';
+import { AdminDataCtx, NowCtx } from './contexts';
 
 /**
  * All prototype data lives in memory. Changes feel real while you click around and
  * reset when the page reloads. Nothing is sent anywhere.
  */
-interface AdminDataValue {
-  now: number;
+export interface AdminDataValue {
+  partners: Partner[];
   stores: StoreRecord[];
   staff: Staff[];
   roles: Role[];
   orders: Order[];
   inventory: Inventory;
   products: CatalogProduct[];
+  /** Their sub-category names come from subCategories. */
   categories: Category[];
+  subCategories: SubCategory[];
   customers: Customer[];
   activity: Activity[];
   settings: PlatformSettings;
@@ -38,11 +42,15 @@ interface AdminDataValue {
   setStoreStatus: (id: string, status: StoreStatus, by: string, reason?: string) => void;
   saveStore: (store: StoreRecord, by: string) => void;
 
+  savePartner: (partner: Partner, by: string) => void;
+
   saveProduct: (product: CatalogProduct, by: string) => void;
   setProductStatus: (ids: string[], status: CatalogProduct['status'], by: string) => void;
   saveCategory: (category: Category, by: string) => void;
   moveCategory: (id: string, step: -1 | 1) => void;
   deleteCategory: (id: string, by: string) => void;
+  saveSubCategory: (sub: SubCategory, by: string) => void;
+  deleteSubCategory: (id: string, by: string) => void;
 
   saveStaff: (person: Staff, by: string) => void;
   saveRole: (role: Role, by: string) => void;
@@ -51,26 +59,41 @@ interface AdminDataValue {
   saveSettings: (settings: PlatformSettings, by: string) => void;
 }
 
-const Ctx = createContext<AdminDataValue | null>(null);
+/** The current time. Kept apart from the data, so a tick only updates the parts that show a time. */
+export const useNow = () => useContext(NowCtx);
 
 export function useAdmin(): AdminDataValue {
-  const v = useContext(Ctx);
+  const v = useContext(AdminDataCtx);
   if (!v) throw new Error('useAdmin must be used inside <AdminDataProvider>.');
   return v;
 }
 
 const upsert = <T extends { id: string }>(list: T[], item: T) => (list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [item, ...list]);
 
+/** One record per sub-category name, linked to every category that shows it. */
+function seedSubCategories(): SubCategory[] {
+  const list: SubCategory[] = [];
+  initialCategories.forEach((c) => c.subcategories.forEach((name) => {
+    const same = list.find((s) => s.name === name);
+    if (same) same.categoryIds.push(c.id);
+    else list.push({ id: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), name, categoryIds: [c.id], image: initialProducts.find((p) => p.categoryId === c.id && p.subcategory === name && p.image)?.image ?? '' });
+  }));
+  return list;
+}
+
 export function AdminDataProvider({ children }: { children: ReactNode }) {
   const [now, setNow] = useState(START);
   const clock = useRef(START);
+  const [partners, setPartners] = useState(initialPartners);
   const [stores, setStores] = useState(initialStores);
   const [staff, setStaff] = useState(initialStaff);
   const [roles, setRoles] = useState(defaultRoles);
   const [orders, setOrders] = useState(seedOrders);
   const [inventory, setInventory] = useState(seedInventory);
   const [products, setProducts] = useState(initialProducts);
-  const [categories, setCategories] = useState<Category[]>(initialCategories);
+  const [plainCategories, setCategories] = useState<Category[]>(initialCategories);
+  const [subCategories, setSubCategories] = useState(seedSubCategories);
+  const categories = useMemo(() => plainCategories.map((c) => ({ ...c, subcategories: subCategories.filter((s) => s.categoryIds.includes(c.id)).map((s) => s.name) })), [plainCategories, subCategories]);
   const [customers, setCustomers] = useState(initialCustomers);
   const [activity, setActivity] = useState(initialActivity);
   const [settings, setSettings] = useState(initialSettings);
@@ -104,7 +127,7 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
     });
 
     return {
-      now, stores, staff, roles, orders, inventory, products, categories, customers, activity, settings,
+      partners, stores, staff, roles, orders, inventory, products, categories, subCategories, customers, activity, settings,
 
       advanceOrder: (id, by) => {
         const order = orders.find((o) => o.id === id);
@@ -149,12 +172,18 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
           return { ...inv, [storeId]: shelf };
         });
         const first = products.find((p) => p.id === skus[0]?.split('/')[0])?.name ?? 'an item';
-        log(by, `${hidden ? 'Hid' : 'Showed'} ${skus.length > 1 ? `${skus.length} items` : first} ${hidden ? 'from' : 'to'} customers`, 'inventory', storeId);
+        log(by, `${hidden ? 'Hid' : 'Showed'} ${skus.length > 1 ? `${skus.length} items` : first} ${hidden ? 'from' : 'to'} shoppers`, 'inventory', storeId);
       },
 
       setStoreStatus: (id, status, by, reason) => {
-        setStores((list) => list.map((s) => (s.id === id ? { ...s, status, pauseReason: status === 'paused' ? reason : undefined } : s)));
-        log(by, status === 'paused' ? `Paused orders at ${storeName(id)}: ${(reason ?? 'no reason given').toLowerCase()}` : `Started taking orders at ${storeName(id)}`, 'stores', id);
+        const was = stores.find((s) => s.id === id)?.status;
+        setStores((list) => list.map((s) => (s.id === id ? { ...s, status, pauseReason: status === 'paused' ? reason : undefined, before: status === 'closed' ? s.status : undefined } : s)));
+        // Opening a store means its owner is on board
+        const owner = stores.find((s) => s.id === id)?.partnerId;
+        if (status === 'open') setPartners((list) => list.map((p) => (p.id === owner && p.status === 'invited' ? { ...p, status: 'active' } : p)));
+        const did = status === 'closed' ? `Archived the store ${storeName(id)}` : was === 'closed' ? `Brought back the store ${storeName(id)}`
+          : status === 'paused' ? `Made ${storeName(id)} inactive: ${(reason ?? 'no reason given').toLowerCase()}` : `Made ${storeName(id)} active`;
+        log(by, did, 'stores', id);
       },
       saveStore: (store, by) => {
         const isNew = !stores.some((s) => s.id === store.id);
@@ -165,9 +194,17 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
         log(by, isNew ? `Created the store ${store.name}` : `Updated details of ${store.name}`, 'stores', store.id);
       },
 
+      savePartner: (partner, by) => {
+        const old = partners.find((p) => p.id === partner.id);
+        // Their login keeps the same name, email and phone
+        if (old) setStaff((list) => list.map((s) => (s.roleId === 'store-owner' && s.email === old.email ? { ...s, name: partner.owner, email: partner.email, phone: partner.phone } : s)));
+        setPartners((list) => upsert(list, partner));
+        log(by, old ? `Updated owner details of ${partner.name}` : `Added the business ${partner.name}`, 'stores');
+      },
+
       saveProduct: (product, by) => {
         const isNew = !products.some((p) => p.id === product.id);
-        setProducts((list) => upsert(list, product));
+        setProducts((list) => (isNew ? [product, ...list] : upsert(list, product)));
         // Every store gets an empty shelf for a new pack size
         setInventory((inv) => Object.fromEntries(Object.entries(inv).map(([storeId, shelf]) => [storeId, {
           ...Object.fromEntries(product.packs.map((k) => [`${product.id}/${k.id}`, { stock: 0, reorderAt: 5, hidden: false }])), ...shelf,
@@ -196,6 +233,17 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
         log(by, `Deleted the category ${categories.find((c) => c.id === id)?.name ?? id}`, 'products');
         setCategories((list) => list.filter((c) => c.id !== id));
       },
+      saveSubCategory: (sub, by) => {
+        const before = subCategories.find((s) => s.id === sub.id);
+        setSubCategories((list) => upsert(list, sub));
+        // Products follow when the name changes
+        if (before && before.name !== sub.name) setProducts((list) => list.map((p) => (p.subcategory === before.name && before.categoryIds.includes(p.categoryId) ? { ...p, subcategory: sub.name } : p)));
+        log(by, `${before ? 'Updated' : 'Added'} the sub-category ${sub.name}`, 'products');
+      },
+      deleteSubCategory: (id, by) => {
+        log(by, `Deleted the sub-category ${subCategories.find((s) => s.id === id)?.name ?? id}`, 'products');
+        setSubCategories((list) => list.filter((s) => s.id !== id));
+      },
 
       saveStaff: (person, by) => {
         const before = staff.find((s) => s.id === person.id);
@@ -218,14 +266,14 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
       },
       setBlocked: (id, blocked, by) => {
         setCustomers((list) => list.map((c) => (c.id === id ? { ...c, blocked } : c)));
-        log(by, `${blocked ? 'Blocked' : 'Unblocked'} ${customers.find((c) => c.id === id)?.name ?? 'a customer'}`, 'orders');
+        log(by, `${blocked ? 'Blocked' : 'Unblocked'} ${customers.find((c) => c.id === id)?.name ?? 'a shopper'}`, 'orders');
       },
       saveSettings: (next, by) => {
         setSettings(next);
         log(by, 'Changed platform settings', 'settings');
       },
     };
-  }, [now, stores, staff, roles, orders, inventory, products, categories, customers, activity, settings, log]);
+  }, [partners, stores, staff, roles, orders, inventory, products, categories, subCategories, customers, activity, settings, log]);
 
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  return <AdminDataCtx.Provider value={value}><NowCtx.Provider value={now}>{children}</NowCtx.Provider></AdminDataCtx.Provider>;
 }

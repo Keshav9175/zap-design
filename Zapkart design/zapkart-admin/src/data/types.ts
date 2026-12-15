@@ -3,13 +3,52 @@ import type { Product } from '@/zapkart';
 /* ------------------------------------------------------------------ Stores */
 
 /** open: taking orders · paused: stopped for a while · closed: outside hours · setup: not live yet. */
+export type PartnerStatus = 'active' | 'invited';
+
+/** A business that sells through ZapKart. It owns one or more stores. */
+export interface Partner {
+  id: string;
+  /** Business name. */
+  name: string;
+  /** "Sole owner", "Private limited". */
+  kind: string;
+  owner: string;
+  /** Their login is sent here. */
+  email: string;
+  phone: string;
+  gst: string;
+  pan: string;
+  /** Food licence number and the day it ends, "2027-06-30". */
+  fssai: string;
+  fssaiTill: string;
+  bank: { holder: string; account: string; ifsc: string };
+  /** File names of the papers they gave. */
+  files: { gst?: string; pan?: string; fssai?: string; cheque?: string };
+  joined: string;
+  status: PartnerStatus;
+}
+
+/** 'closed' is an archived store. */
 export type StoreStatus = 'open' | 'paused' | 'closed' | 'setup';
+
+export interface StoreAddress {
+  /** Shop number, floor and building. */
+  building: string;
+  street: string;
+  area: string;
+  landmark?: string;
+  pin: string;
+  city: string;
+  state: string;
+}
 
 export interface StoreRecord {
   id: string;
+  /** The business that owns it. */
+  partnerId: string;
   /** Area name: "Indiranagar". */
   name: string;
-  address: string;
+  address: StoreAddress;
   pincodes: string[];
   phone: string;
   opensAt: string;
@@ -18,6 +57,11 @@ export interface StoreRecord {
   etaMinutes: number;
   status: StoreStatus;
   pauseReason?: string;
+  /** What it was before it was archived. */
+  before?: StoreStatus;
+  premises?: 'owned' | 'rented';
+  /** File name of the rent agreement or ownership paper. */
+  proof?: string;
 }
 
 /* ------------------------------------------------------------------- Staff */
@@ -29,6 +73,8 @@ export interface Staff {
   name: string;
   email: string;
   phone: string;
+  /** Own photo. Without one, the illustrated portrait shows. */
+  photo?: string;
   roleId: string;
   /** Empty for roles that work across every store. */
   storeIds: string[];
@@ -83,6 +129,14 @@ export type Inventory = Record<string, Record<string, StockRecord>>;
 export type StockLevelName = 'ok' | 'low' | 'out' | 'hidden';
 
 /* --------------------------------------------------------------- Catalogue */
+
+/** A smaller group inside one or more categories. Same shape as the backend: the link lives here. */
+export interface SubCategory {
+  id: string;
+  name: string;
+  image: string;
+  categoryIds: string[];
+}
 
 export interface CatalogProduct extends Product {
   /** live: on sale · draft: not shown to customers yet · archived: removed from every store. */

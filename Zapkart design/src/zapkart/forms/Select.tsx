@@ -1,6 +1,5 @@
-import { forwardRef, type OptionHTMLAttributes, type SelectHTMLAttributes } from 'react';
-import { cx } from '../core/utils';
-import { useFieldControl } from './Field';
+import type { IconType } from '../core/types';
+import { Combobox } from './Combobox';
 import type { InputSize } from './Input';
 
 export interface SelectOption {
@@ -9,38 +8,29 @@ export interface SelectOption {
   disabled?: boolean;
 }
 
-export interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'size'> {
-  /** Options as strings or objects. Or pass <option> children. */
-  options?: Array<string | SelectOption>;
-  /** Disabled first option shown while nothing is chosen. */
+export interface SelectProps {
+  options: Array<string | SelectOption>;
+  value?: string;
+  /** First option when left out, unless there is a placeholder. */
+  defaultValue?: string;
+  onChange?: (value: string) => void;
+  /** Shown while nothing is chosen. */
   placeholder?: string;
+  icon?: IconType;
   /** sm 28 · md 32 (default) · lg 40. */
   size?: InputSize;
+  /** Search box on top of the list. On by itself for more than 9 options. */
+  searchable?: boolean;
   invalid?: boolean;
+  disabled?: boolean;
+  id?: string;
+  className?: string;
+  'aria-label'?: string;
+  'aria-labelledby'?: string;
 }
 
-/** Native select for short lists (under ~10 options). Use Combobox when people need to search. */
-export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select(
-  { options, placeholder, size = 'md', invalid, className, children, ...rest },
-  ref,
-) {
-  const { invalid: isInvalid, ...wired } = useFieldControl(rest, invalid);
-  const defaultValue = rest.value === undefined && rest.defaultValue === undefined && placeholder ? '' : rest.defaultValue;
-  return (
-    <select
-      ref={ref}
-      {...rest}
-      defaultValue={defaultValue}
-      {...wired}
-      className={cx('mn-select', size !== 'md' && `mn-input--${size}`, isInvalid && 'is-invalid', className)}
-    >
-      {placeholder && <option value="" disabled>{placeholder}</option>}
-      {options?.map((o) => {
-        const opt: SelectOption = typeof o === 'string' ? { value: o, label: o } : o;
-        const props: OptionHTMLAttributes<HTMLOptionElement> = { value: opt.value, disabled: opt.disabled };
-        return <option key={opt.value} {...props}>{opt.label}</option>;
-      })}
-      {children}
-    </select>
-  );
-});
+/** Choose one thing from a list. Our own list, never the browser's. Type a letter to jump to an option. */
+export function Select({ options, defaultValue, placeholder, searchable, ...rest }: SelectProps) {
+  const list = options.map((o) => (typeof o === 'string' ? { value: o, label: o } : o));
+  return <Combobox {...rest} options={list} placeholder={placeholder} defaultValue={defaultValue ?? (placeholder ? undefined : list[0]?.value)} searchable={searchable ?? list.length > 9} />;
+}

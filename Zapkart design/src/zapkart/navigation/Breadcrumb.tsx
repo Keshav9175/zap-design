@@ -1,7 +1,9 @@
 import type { HTMLAttributes, MouseEventHandler, ReactNode } from 'react';
-import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Button } from '../primitives/Button';
 import { cx, useControllable } from '../core/utils';
 import { resolveLink, type LinkLikeProps } from './link';
+import { Dropdown, Menu, MenuItem, MenuLabel } from './Menu';
 
 /* -------------------------------------------------------------- Breadcrumb */
 
@@ -39,22 +41,18 @@ export function Breadcrumb({ items, className, 'aria-label': label = 'Breadcrumb
 
 /* -------------------------------------------------------------- Pagination */
 
-/** Page numbers to show: first, last, the current page ± `siblings`, gaps as "gap". */
+/**
+ * Page numbers to show: first, last, the current page ± `siblings`, gaps as "gap".
+ * A long list always has the same number of places, so the arrows never move while you click.
+ */
 export function pageRange(page: number, count: number, siblings = 1): Array<number | 'gap'> {
-  const width = siblings * 2 + 1;
-  const keep = new Set<number>([1, count]);
-  for (let p = page - siblings; p <= page + siblings; p++) keep.add(p);
-  if (page <= width) for (let p = 1; p <= width; p++) keep.add(p);
-  if (page > count - width) for (let p = count - width + 1; p <= count; p++) keep.add(p);
-  const sorted = [...keep].filter((p) => p >= 1 && p <= count).sort((a, b) => a - b);
-  const out: Array<number | 'gap'> = [];
-  sorted.forEach((p, i) => {
-    const prev = sorted[i - 1];
-    if (prev !== undefined && p - prev === 2) out.push(prev + 1);
-    else if (prev !== undefined && p - prev > 2) out.push('gap');
-    out.push(p);
-  });
-  return out;
+  const run = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+  const places = siblings * 2 + 5;
+  if (count <= places) return run(1, count);
+  const edge = places - 2;
+  if (page < edge) return [...run(1, edge), 'gap', count];
+  if (page > count - edge + 1) return [1, 'gap', ...run(count - edge + 1, count)];
+  return [1, 'gap', ...run(page - siblings, page + siblings), 'gap', count];
 }
 
 export interface PaginationProps extends Omit<HTMLAttributes<HTMLElement>, 'onChange'> {
@@ -71,11 +69,15 @@ export interface PaginationProps extends Omit<HTMLAttributes<HTMLElement>, 'onCh
   siblings?: number;
   /** Text before the buttons. Defaults to the row range when `total` is set; `false` hides it. */
   summary?: ReactNode | false;
+  /** Adds a "20 / page" menu on the left, so people choose how many rows they see. Needs `total` and `pageSize`. */
+  onPageSizeChange?: (size: number) => void;
+  /** Choices in that menu. */
+  pageSizes?: number[];
 }
 
-/** Numbered pages with previous / next. Sits under tables, right-aligned. */
+/** Numbered pages with previous / next. Sits under tables, right-aligned. With `onPageSizeChange` it fills the whole table footer. */
 export function Pagination({
-  page, defaultPage = 1, onChange, pageCount, total, pageSize = 10, siblings = 1, summary, className, 'aria-label': label = 'Pagination', ...rest
+  page, defaultPage = 1, onChange, pageCount, total, pageSize = 10, siblings = 1, summary, onPageSizeChange, pageSizes = [10, 20, 50, 100], className, 'aria-label': label = 'Pagination', ...rest
 }: PaginationProps) {
   const [current, setCurrent] = useControllable(page, defaultPage, onChange);
   const count = Math.max(1, pageCount ?? (total !== undefined ? Math.ceil(total / pageSize) : 1));
@@ -86,21 +88,29 @@ export function Pagination({
   let text: ReactNode = summary;
   if (summary === undefined && total !== undefined) {
     const start = total === 0 ? 0 : (p - 1) * pageSize + 1;
-    text = `${start}–${Math.min(p * pageSize, total)} of ${total}`;
+    text = <><b>{start}–{Math.min(p * pageSize, total)}</b> of {total}</>;
   }
   return (
-    <nav className={cx('mn-pagination', className)} aria-label={label} {...rest}>
-      {text !== false && text !== undefined && <span>{text}</span>}
+    <nav className={cx('mn-pagination', onPageSizeChange && 'mn-pagination--full', className)} aria-label={label} {...rest}>
+      {onPageSizeChange && (
+        <Dropdown placement="up" trigger={<Button size="sm" className="mn-page-size" iconEnd={ChevronDown} aria-label={`${pageSize} rows per page. Change`}><b>{pageSize}</b><span>/ page</span></Button>}>
+          <Menu aria-label="Rows per page">
+            <MenuLabel>Rows per page</MenuLabel>
+            {pageSizes.map((n) => <MenuItem key={n} selected={n === pageSize} onClick={() => onPageSizeChange(n)}>{n} rows</MenuItem>)}
+          </Menu>
+        </Dropdown>
+      )}
+      {text !== false && text !== undefined && <span className="mn-page-range">{text}</span>}
       <button className="mn-page-btn" type="button" aria-label="Previous page" disabled={p <= 1} onClick={() => go(p - 1)}>
         <ChevronLeft aria-hidden />
       </button>
       {pageRange(p, count, siblings).map((n, i) =>
         n === 'gap' ? (
-          <span key={`gap-${i}`} aria-hidden>…</span>
+          <span key={`gap-${i}`} className="mn-page-gap" aria-hidden>…</span>
         ) : (
           <button
             key={n}
-            className={cx('mn-page-btn', n === p && 'is-active')}
+            className={cx('mn-page-btn mn-page-num', n === p && 'is-active')}
             type="button"
             aria-current={n === p ? 'page' : undefined}
             aria-label={`Page ${n}`}
@@ -142,7 +152,7 @@ export function Stepper({ steps, current, className, ...rest }: StepperProps) {
         return (
           <li key={i} className={cx(active && 'is-active', !active && done && 'is-done')} aria-current={active ? 'step' : undefined}>
             <span className="mn-step-num">{!active && done ? <Check className="mn-icon--xs" aria-hidden /> : i + 1}</span>
-            {step.label}
+            <span className="mn-step-label">{step.label}</span>
             {!active && done && <span className="u-sr"> (done)</span>}
           </li>
         );

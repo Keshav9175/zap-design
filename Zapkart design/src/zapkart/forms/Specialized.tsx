@@ -4,6 +4,7 @@ import { cx, useControllable } from '../core/utils';
 import { Button } from '../primitives/Button';
 import { Stepper } from '../navigation/Breadcrumb';
 import { Input, InputGroup, type InputGroupProps, type InputProps } from './Input';
+import { Combobox } from './Combobox';
 import { Select, type SelectProps } from './Select';
 
 /* ------------------------------------------------------------ Floating label */
@@ -98,6 +99,7 @@ export interface PhoneInputProps extends Omit<InputGroupProps, 'before' | 'type'
 /** Phone number with a country-code picker joined to the field. */
 export function PhoneInput({ country, defaultCountry = 'US', onCountryChange, countries = COUNTRY_CODES, ...rest }: PhoneInputProps) {
   const [cc, setCc] = useControllable(country, defaultCountry, onCountryChange);
+  const codeId = useId();
   return (
     <InputGroup
       {...rest}
@@ -105,13 +107,7 @@ export function PhoneInput({ country, defaultCountry = 'US', onCountryChange, co
       inputMode="tel"
       autoComplete="tel-national"
       before={
-        <select className="mn-affix-select" value={cc} onChange={(e) => setCc(e.target.value)} aria-label="Country code">
-          {countries.map((c) => (
-            <option key={c.code} value={c.code}>
-              {c.code} {c.dial}
-            </option>
-          ))}
-        </select>
+        <Combobox id={codeId} className="mn-affix-select" value={cc} onChange={setCc} aria-label="Country code" options={countries.map((c) => ({ value: c.code, label: `${c.code} ${c.dial}` }))} />
       }
     />
   );
@@ -210,9 +206,9 @@ export function FormWizard({ steps, step, defaultStep = 0, onStepChange, onFinis
   return (
     <div className={cx('mn-wizard', className)}>
       <Stepper steps={steps.map((x, i) => ({ label: x.title, done: i < cur }))} current={cur} />
-      <div className="mn-wizard-body">
+      {/* The message goes away as soon as something is changed */}
+      <div className="mn-wizard-body" onInput={() => setErr(null)} onClick={() => setErr(null)}>
         <div className="mn-wizard-head">
-          <span className="mn-wizard-count">Step {cur + 1} of {steps.length}</span>
           <h3>{s.title}</h3>
           {s.description && <p>{s.description}</p>}
         </div>
@@ -247,25 +243,15 @@ function tzLabel(tz: string) {
   return `(${off.replace('GMT', 'UTC')}) ${tz.split('/').pop()!.replace(/_/g, ' ')}`;
 }
 
-export type LocaleSelectProps = Omit<SelectProps, 'options'>;
+export type LocaleSelectProps = Omit<SelectProps, 'options' | 'icon'>;
 
 /** Time zone picker with live UTC offsets. */
 export function TimezoneSelect(props: LocaleSelectProps) {
   const options = useMemo(() => TIMEZONES.map((tz) => ({ value: tz, label: tzLabel(tz) })), []);
-  return (
-    <span className="mn-locale">
-      <Globe aria-hidden />
-      <Select {...props} options={options} />
-    </span>
-  );
+  return <Select {...props} icon={Globe} options={options} />;
 }
 
 /** Interface language picker; each language is named in itself. */
 export function LanguageSelect(props: LocaleSelectProps) {
-  return (
-    <span className="mn-locale">
-      <Languages aria-hidden />
-      <Select {...props} options={LANGUAGES} />
-    </span>
-  );
+  return <Select {...props} icon={Languages} options={LANGUAGES} />;
 }

@@ -88,6 +88,7 @@ export function StoreLayout() {
         missingAt={shop.missingAt}
         onChange={shop.changeLocation}
         onSave={user ? (address) => setSaved((prev) => [...prev, address]) : undefined}
+        person={user}
         onLogIn={user ? undefined : () => setAccountMode('login')}
       />
     </div>

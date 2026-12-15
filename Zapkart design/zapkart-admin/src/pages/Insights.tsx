@@ -8,7 +8,7 @@ import { TrendChart } from '@admin/components/TrendChart';
 import { ago, dayOf } from '@admin/data/clock';
 import { history } from '@admin/data/seed';
 import { change } from '@admin/state/metrics';
-import { useAdmin } from '@admin/state/AdminData';
+import { useAdmin, useNow } from '@admin/state/AdminData';
 import { useSession } from '@admin/state/Session';
 
 const whole = (n: number) => Math.round(n).toLocaleString('en-IN');
@@ -36,7 +36,7 @@ export function Reports() {
   const t = data.now; const b = data.before;
   return (
     <Screen
-      title="Reports" needs="reports.view" description={`The last ${n} full days. Today is on the home page.`} skeleton={<DashboardSkeleton />}
+      title="Reports" needs="reports.view" skeleton={<DashboardSkeleton />}
       actions={<><SegmentedControl aria-label="Period" value={days} onChange={setDays} options={[{ value: '7', label: '7 days' }, { value: '14', label: '14 days' }, { value: '30', label: '30 days' }]} />{can('reports.export') && <Button icon={Download} onClick={() => toast({ title: 'Report is ready', text: 'The prototype does not save a real file.', tone: 'info' })}>Download</Button>}</>}
     >
       {screen === 'empty' || data.stores.length === 0 ? <div className="mn-card"><State art="no-data" title="No reports yet" text="Reports start after the first full day of orders." /></div> : (
@@ -51,7 +51,7 @@ export function Reports() {
           {data.perStore.length > 1 && (
             <Card as="section" title="Stores" titleAs="h2" flush>
               <Table caption="Stores compared" wrap="flush" rows={data.perStore} rowKey="id" defaultSort={{ key: 'sales', direction: 'desc' }} columns={[
-                { key: 'name', header: 'Store', strong: true, sortable: true }, { key: 'sales', header: 'Sales', numeric: true, sortable: true, render: (r) => rupees(r.sales) }, { key: 'orders', header: 'Orders', numeric: true, sortable: true, render: (r) => whole(r.orders) },
+                { key: 'name', header: 'Store', strong: true, sortable: true }, { key: 'sales', header: 'Sales', numeric: true, sortable: true, className: 'adm-key', render: (r) => rupees(r.sales) }, { key: 'orders', header: 'Orders', numeric: true, sortable: true, render: (r) => whole(r.orders) },
                 { key: 'minutes', header: 'Delivery time', numeric: true, sortable: true, className: 'adm-hide-phone', render: (r) => `${r.minutes.toFixed(1)} min` }, { key: 'cancelled', header: 'Cancelled', numeric: true, sortable: true, className: 'adm-hide-phone', render: (r) => `${(r.cancelled * 100).toFixed(1)}%` },
               ]} />
             </Card>
@@ -65,15 +65,16 @@ export function Reports() {
 const areas = { orders: 'Orders', inventory: 'Inventory', products: 'Products', stores: 'Stores', staff: 'Staff and roles', settings: 'Settings' };
 
 export function ActivityLog() {
-  const { activity, stores, now } = useAdmin();
+  const { activity, stores } = useAdmin();
+  const now = useNow();
   const { storeId } = useSession();
   return (
-    <Screen title="Activity log" needs="activity.view" description="Who changed what, and when. No one can edit this list." width="default">
+    <Screen title="Activity log" needs="activity.view" width="default">
       <ResourceTable
-        label="Activity" noun="entries" pageSize={12} rows={storeId === 'all' ? activity : activity.filter((a) => a.storeId === storeId)} rowKey={(a) => a.id} empty={{ art: 'no-orders', title: 'Nothing has happened yet', text: 'Changes your team makes show up here.' }}
+        uses={[stores, now]} label="Activity" noun="entries" rows={storeId === 'all' ? activity : activity.filter((a) => a.storeId === storeId)} rowKey={(a) => a.id} empty={{ art: 'no-orders', title: 'Nothing has happened yet', text: 'Changes your team makes show up here.' }}
         search={{ placeholder: 'Search people or changes', text: (a) => `${a.who} ${a.text}` }} filters={[{ id: 'area', label: 'Area', options: Object.entries(areas).map(([value, label]) => ({ value, label })), test: (a, v) => a.area === v }]}
         columns={[
-          { key: 'who', header: 'Who', hide: 'phone', render: (a) => <Person name={a.who} size="sm" /> }, { key: 'text', header: 'What', className: 'adm-wrap', render: (a) => <><span className="adm-only-phone"><strong>{a.who}</strong> </span>{a.text}</> },
+          { key: 'who', header: 'Who', hide: 'phone', render: (a) => <Person name={a.who} size="sm" /> }, { key: 'text', header: 'What', width: '46%', className: 'adm-wrap adm-read', render: (a) => <><span className="adm-only-phone"><strong>{a.who}</strong> </span>{a.text}</> },
           { key: 'store', header: 'Store', hide: 'tablet', render: (a) => <span className="u-muted">{stores.find((s) => s.id === a.storeId)?.name ?? 'All stores'}</span> }, { key: 'at', header: 'When', align: 'right', render: (a) => <span className="u-muted">{ago(a.at, now)}</span> },
         ]}
       />

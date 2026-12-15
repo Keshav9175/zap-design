@@ -1,12 +1,30 @@
 import { useMemo } from 'react';
 import { MINUTE } from '@admin/data/clock';
-import { deliveryMinutes, orderTotal } from '@admin/data/rules';
+import { deliveryMinutes, isActive, isLate, orderTotal, stockLevel } from '@admin/data/rules';
 import { history } from '@admin/data/seed';
-import { useAdmin } from './AdminData';
+import { useAdmin, useNow } from './AdminData';
+
+/** The numbers that sit next to each store in lists and cards. */
+export function useStoreNumbers() {
+  const { stores, orders, products, settings, inventory } = useAdmin();
+  const now = useNow();
+  return useMemo(() => Object.fromEntries(stores.map((s) => {
+    const mine = orders.filter((o) => o.storeId === s.id);
+    const good = mine.filter((o) => o.status !== 'cancelled');
+    return [s.id, {
+      orders: good.length,
+      sales: good.reduce((sum, o) => sum + orderTotal(o, products, settings).total, 0),
+      waiting: mine.filter(isActive).length,
+      late: mine.filter((o) => isLate(o, now, settings)).length,
+      refill: Object.values(inventory[s.id] ?? {}).filter((r) => ['low', 'out'].includes(stockLevel(r))).length,
+    }];
+  })), [stores, orders, products, settings, inventory, now]);
+}
 
 /** Today's figures for a set of stores, counted from the orders on screen. */
 export function useStoreTotals(storeIds: string[]) {
-  const { orders, products, settings, now } = useAdmin();
+  const { orders, products, settings } = useAdmin();
+  const now = useNow();
   const key = storeIds.join();
   return useMemo(() => {
     const ids = key.split(',');

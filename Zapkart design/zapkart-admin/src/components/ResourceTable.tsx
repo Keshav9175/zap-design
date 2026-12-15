@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { BulkBar, Button, Chip, cx, MenuSelect, Pagination, SearchInput, Table, type TableColumn, type TableSort } from '@/zapkart';
 import { useSession } from '@admin/state/Session';
@@ -16,6 +16,11 @@ export interface ResourceFilter<T> {
   test: (row: T, value: string) => boolean;
 }
 
+/** One choice for every table, remembered on this computer. */
+const ROWS_KEY = 'zapkart-admin-rows';
+const savedRows = () => { try { const n = Number(localStorage.getItem(ROWS_KEY)); return [10, 20, 50, 100].includes(n) ? n : 20; } catch { return 20; } };
+const saveRows = (n: number) => { try { localStorage.setItem(ROWS_KEY, String(n)); } catch { /* private window */ } };
+
 export interface ResourceTableProps<T> {
   /** Read by screen readers. */
   label: string;
@@ -29,7 +34,6 @@ export interface ResourceTableProps<T> {
   /** Filters that start switched on. */
   defaultFilters?: Record<string, string>;
   defaultSort?: TableSort;
-  pageSize?: number;
   onRowClick?: (row: T) => void;
   rowClassName?: (row: T) => string | undefined;
   bulkActions?: (keys: string[], clear: () => void) => ReactNode;
@@ -37,6 +41,12 @@ export interface ResourceTableProps<T> {
   tools?: ReactNode;
   /** Nothing to show at all (not a filter result). */
   empty: StateProps;
+  /** Which tab or view is on. Changing it starts at page 1 and keeps the table, search and filters in place. */
+  view?: string;
+  /** Data the cells read besides their own row. Cells redraw only when their row or one of these changes. */
+  uses?: unknown[];
+  /** Many columns: phones scroll sideways instead of squeezing them. */
+  wide?: boolean;
   /** Replaces the table, for a board or a grid that shares the same search and filters. */
   render?: (rows: T[]) => ReactNode;
 }
@@ -48,14 +58,17 @@ const ALL = 'all';
  * moments a list can be in (loading, empty, nothing found, failed).
  */
 export function ResourceTable<T>({
-  label, noun, rows: given, columns, rowKey, search, filters = [], defaultFilters = {}, defaultSort, pageSize = 10, onRowClick, rowClassName, bulkActions, tools, empty, render,
+  label, noun, rows: given, columns, rowKey, search, filters = [], defaultFilters = {}, defaultSort, onRowClick, rowClassName, bulkActions, tools, empty, render, wide, view, uses,
 }: ResourceTableProps<T>) {
   const { screen } = useSession();
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<Record<string, string>>(defaultFilters);
-  const [sort, setSort] = useState<TableSort | null>(defaultSort ?? null);
+  const [chosenSort, setSort] = useState<TableSort | null>();
+  const sort = chosenSort === undefined ? defaultSort ?? null : chosenSort;
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<string[]>([]);
+  const [shownView, setShownView] = useState(view);
+  if (shownView !== view) { setShownView(view); setPage(1); setSelected([]); }
 
   const rows = screen === 'empty' ? [] : given;
   const loading = screen === 'loading';
@@ -78,20 +91,34 @@ export function ResourceTable<T>({
     });
   }, [rows, query, search, active, picked, sort, columns]);
 
+  const [pageSize, setPageSize] = useState(savedRows);
   const pages = Math.max(1, Math.ceil(found.length / pageSize));
   const current = Math.min(page, pages);
   const shown = found.slice((current - 1) * pageSize, current * pageSize);
+  // The first row in view stays in view when the number of rows changes
+  const resize = (size: number) => { setPage(Math.floor(((current - 1) * pageSize) / size) + 1); setPageSize(size); saveRows(size); };
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => { box.current?.querySelector('.mn-table-wrap')?.scrollTo(0, 0); }, [current, query, chosenSort, picked, view]);
   const narrowed = query.trim() !== '' || active.length > 0;
   const clearAll = () => { setQuery(''); setPicked(Object.fromEntries(filters.map((f) => [f.id, ALL]))); setPage(1); };
 
-  if (!loading && !failed && rows.length === 0) return <div className="mn-card adm-list"><State {...empty} /></div>;
+  // Finished cells are kept per row. A tick or a page change then leaves the other rows alone.
+  const cols = useMemo(() => columns.map(({ hide, className, render: draw, ...c }) => {
+    const done = new WeakMap<object, ReactNode>();
+    return {
+      ...c, className: cx(className, hide && `adm-hide-${hide}`),
+      render: draw && ((row: T, i: number) => { const key = row as object; if (!done.has(key)) done.set(key, draw(row, i)); return done.get(key); }),
+    };
+    // oxlint-disable-next-line react-hooks/exhaustive-deps, react/use-memo
+  }), [...(uses ?? [columns]), view]);
+  const none = !loading && !failed && rows.length === 0;
+  const picking = !!bulkActions && selected.length > 0;
 
-  const cols = columns.map(({ hide, className, ...c }) => ({ ...c, className: cx(className, hide && `adm-hide-${hide}`) }));
   const nothing = <State art="no-results" title={`No ${noun} match`} text={query.trim() ? `Nothing matches “${query.trim()}”${active.length ? ' with these filters' : ''}. Check the spelling or clear the search.` : 'Try removing a filter.'} actions={<Button onClick={clearAll}>Clear search and filters</Button>} />;
 
   return (
-    <div className={cx('adm-list', !render && 'mn-card')}>
-      <div className={cx('adm-list-bar', render && 'adm-list-bar--loose')}>
+    <div ref={box} className={cx('mn-card adm-list adm-list--rows', wide && 'is-wide')}>
+      <div className={cx('adm-list-bar', none && 'is-off', picking && 'is-picking')} inert={none}>
         {search && (
           <SearchInput wrapperClassName="adm-list-search" value={query} placeholder={search.placeholder} aria-label={search.placeholder} onChange={(e) => { setQuery(e.target.value); setPage(1); }} />
         )}
@@ -109,11 +136,10 @@ export function ResourceTable<T>({
         })}
         {narrowed && <Button variant="ghost" icon={X} onClick={clearAll}>Clear</Button>}
         {tools && <div className="adm-list-tools">{tools}</div>}
+        {/* Sits over the search bar, so ticking a row never pushes the table down */}
+        {picking && <div className="adm-list-bulk"><BulkBar count={selected.length} onClear={() => setSelected([])}>{bulkActions(selected, () => setSelected([]))}</BulkBar></div>}
       </div>
-      {bulkActions && selected.length > 0 && (
-        <div className="adm-list-bulk"><BulkBar count={selected.length} onClear={() => setSelected([])}>{bulkActions(selected, () => setSelected([]))}</BulkBar></div>
-      )}
-      {render && !loading && !failed ? (found.length ? render(found) : <div className="mn-card">{nothing}</div>) : (
+      {none ? <State {...empty} /> : render && !loading && !failed ? (found.length ? render(found) : nothing) : (
         <>
           <Table
             caption={label} columns={cols} rows={failed || loading ? [] : shown} rowKey={(r) => rowKey(r)} wrap="flush" manualSort sort={sort}
@@ -122,8 +148,7 @@ export function ResourceTable<T>({
           />
           {!loading && !failed && found.length > 0 && (
             <div className="adm-list-foot">
-              <span>{narrowed ? `${found.length} of ${rows.length} ${noun}` : `${rows.length} ${noun}`}</span>
-              {pages > 1 && <Pagination page={current} onChange={setPage} pageCount={pages} summary={false} />}
+              <Pagination page={current} onChange={setPage} total={found.length} pageSize={pageSize} onPageSizeChange={resize} />
             </div>
           )}
         </>

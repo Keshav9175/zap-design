@@ -1,51 +1,10 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { LogOut } from 'lucide-react';
-import { Alert, Avatar, Button, ButtonLink, Card, DescriptionList, Field, Input, InputGroup, Logo, PasswordInput, Switch, useToast } from '@/zapkart';
-import { State, DetailSkeleton } from '@admin/components/States';
-import { Screen } from '@admin/components/Screen';
+import { Alert, Avatar, Button, ButtonLink, Field, Input, Logo, PasswordInput } from '@/zapkart';
+import { State } from '@admin/components/States';
 import { demoAccounts } from '@admin/data/people';
-import type { PlatformSettings } from '@admin/data/types';
 import { useAdmin } from '@admin/state/AdminData';
-import { useAuth, useSession } from '@admin/state/Session';
-
-/* ---------------------------------------------------------------- Settings */
-
-export function Settings() {
-  const { settings, saveSettings } = useAdmin();
-  const { user } = useSession();
-  const { toast } = useToast();
-  const [d, setD] = useState(settings);
-  const changed = JSON.stringify(d) !== JSON.stringify(settings);
-  const num = (key: keyof PlatformSettings, label: string, unit: '₹' | 'min', hint?: string) => (
-    <Field label={label} hint={hint}><InputGroup inputMode="numeric" value={String(d[key])} {...(unit === '₹' ? { before: '₹' } : { after: 'min' })} onChange={(e) => setD({ ...d, [key]: Number(e.target.value.replace(/\D/g, '')) })} /></Field>
-  );
-  const toggle = (key: keyof PlatformSettings, label: string, description: string) => <Switch label={label} description={description} checked={d[key] as boolean} onChange={(e) => setD({ ...d, [key]: e.target.checked })} />;
-  return (
-    <Screen title="Settings" needs="settings.manage" description="These rules apply to every store." width="narrow" skeleton={<DetailSkeleton />}>
-      <div className="adm-stack">
-        <Card as="section" title="Fees" titleAs="h2"><div className="mn-form-grid">{num('deliveryFee', 'Delivery fee', '₹')}{num('freeDeliveryFrom', 'Free delivery from', '₹')}{num('handlingFee', 'Handling fee', '₹')}{num('minimumOrder', 'Smallest order', '₹', 'Customers can’t order for less.')}</div></Card>
-        <Card as="section" title="Order rules" titleAs="h2"><div className="mn-form-grid">{num('packWithin', 'Pack within', 'min', 'After this, the order turns amber.')}{num('deliverWithin', 'Late after', 'min', 'After this, the order turns red.')}</div><div className="adm-switches adm-switches--after">{toggle('cashOnDelivery', 'Cash on delivery', 'Customers can pay the rider in cash.')}{toggle('autoPause', 'Pause busy stores', 'Stop new orders when a store has more than 25 waiting.')}</div></Card>
-        <Card as="section" title="Alerts" titleAs="h2"><div className="adm-switches">{toggle('alertLate', 'Late orders', 'Tell the store manager and support.')}{toggle('alertStock', 'Out of stock', 'Tell the stock keeper of that store.')}{toggle('alertRefund', 'Refund requests', 'Tell customer support.')}{toggle('dailyEmail', 'Daily summary', 'Email yesterday’s numbers to managers at 7 am.')}</div></Card>
-      </div>
-      {changed && <div className="adm-savebar" role="region" aria-label="Unsaved changes"><span>You have unsaved changes</span><Button onClick={() => setD(settings)}>Discard</Button><Button variant="primary" onClick={() => { saveSettings(d, user.name); toast({ title: 'Settings saved', text: 'All stores use them now.' }); }}>Save settings</Button></div>}
-    </Screen>
-  );
-}
-
-export function Profile() {
-  const { user, role, myStores, logOut } = useSession();
-  return (
-    <Screen title="My profile" width="narrow" skeleton={<DetailSkeleton />} actions={<Button icon={LogOut} onClick={logOut}>Log out</Button>}>
-      <Card as="section">
-        <div className="mn-card-body"><div className="adm-person adm-person--lg"><Avatar name={user.name} size="xl" /><div><strong>{user.name}</strong><span>{role.name}</span></div></div>
-          <DescriptionList items={[{ term: 'Work email', detail: user.email }, { term: 'Works at', detail: role.scope === 'all' ? 'All stores' : myStores.map((s) => s.name).join(', ') }, { term: 'Can do', detail: role.description }]} /></div>
-      </Card>
-    </Screen>
-  );
-}
-
-/* ------------------------------------------------------------------ Log in */
+import { useAuth } from '@admin/state/Session';
 
 export function Login() {
   const { staff, roles, stores } = useAdmin();
@@ -81,7 +40,7 @@ export function Login() {
   return (
     <main className="adm-login">
       <div className="adm-login-box">
-        <span className="adm-logo"><Logo alt="ZapKart" size="lg" /><span>Admin</span></span>
+        <span className="adm-logo"><Logo alt="ZapKart" size="lg" /></span>
         {sent ? (
           <State art="no-orders" title="Check your email" text={`If ${email} has an account, a link to set a new password is on its way.`} actions={<ButtonLink as={Link} to="/" onClick={() => setSent(false)}>Back to log in</ButtonLink>} />
         ) : (

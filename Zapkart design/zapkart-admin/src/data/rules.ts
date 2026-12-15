@@ -73,11 +73,14 @@ export const stockInfo: Record<StockLevelName, { label: string; tone: StatusProp
 /* ---------------------------------------------------------- Other statuses */
 
 export const storeStatusInfo: Record<StoreStatus, { label: string; tone: StatusProps['tone'] }> = {
-  open: { label: 'Taking orders', tone: 'success' },
-  paused: { label: 'Paused', tone: 'warning' },
-  closed: { label: 'Closed', tone: 'neutral' },
+  open: { label: 'Active', tone: 'success' },
+  paused: { label: 'Inactive', tone: 'warning' },
+  closed: { label: 'Archived', tone: 'neutral' },
   setup: { label: 'Setting up', tone: 'neutral' },
 };
+
+/** Open or paused: it has stock and a team. */
+export const isRunning = (s: { status: StoreStatus }) => s.status === 'open' || s.status === 'paused';
 
 export const staffStatusInfo: Record<StaffStatus, { label: string; tone: StatusProps['tone'] }> = {
   active: { label: 'Active', tone: 'success' },

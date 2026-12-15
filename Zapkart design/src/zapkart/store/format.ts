@@ -1,4 +1,4 @@
-import type { Bill, BillRules, CartLine, Pack, Product } from './types';
+import type { Bill, BillRules, CartLine, Coupon, Pack, Product } from './types';
 
 const inr = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
 
@@ -21,13 +21,15 @@ export const defaultPack = (product: Product) => product.packs.find((p) => p.sto
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-export function computeBill(lines: CartLine[], rules: BillRules): Bill {
+export function computeBill(lines: CartLine[], rules: BillRules, coupon?: Coupon): Bill {
   const sum = (pick: (l: CartLine) => number) => lines.reduce((total, l) => total + pick(l) * l.quantity, 0);
   const itemTotal = sum((l) => l.pack.price);
   const mrpTotal = sum((l) => l.pack.mrp);
   const empty = lines.length === 0;
   const delivery = empty || itemTotal >= rules.freeDeliveryFrom ? 0 : rules.deliveryFee;
   const handling = empty ? 0 : rules.handlingFee;
+  const couponOff = !coupon || empty || itemTotal < coupon.minOrder ? 0
+    : typeof coupon.off === 'number' ? coupon.off : Math.min(coupon.off.upTo, Math.round((itemTotal * coupon.off.percent) / 100));
   return {
     count: sum(() => 1),
     mrpTotal,
@@ -35,7 +37,8 @@ export function computeBill(lines: CartLine[], rules: BillRules): Bill {
     savings: mrpTotal - itemTotal,
     delivery,
     handling,
-    total: itemTotal + delivery + handling,
+    couponOff,
+    total: itemTotal + delivery + handling - couponOff,
     toFreeDelivery: Math.max(0, rules.freeDeliveryFrom - itemTotal),
   };
 }

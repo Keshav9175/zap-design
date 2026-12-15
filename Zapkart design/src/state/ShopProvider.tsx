@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { billRules, findProduct, maxPerItem, places, stores } from '@/data/shop';
+import { billRules, coupons, findProduct, maxPerItem, places, stores } from '@/data/shop';
 import { computeBill } from '@/zapkart/store/format';
 import type { CartLine, DeliveryLocation, Pack, Product, StoreBranch } from '@/zapkart/store/types';
 import { ShopContext, type ShopState } from './shop-context';
@@ -15,6 +15,8 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [location, setLocation] = useState<DeliveryLocation>(places[0]);
   const [store, setStore] = useState<StoreBranch>(stores[0]);
+  const [code, setCoupon] = useState<string | null>(null);
+  const coupon = coupons.find((c) => c.code === code);
   const [cartOpen, setCartOpen] = useState(false);
   const [locationOpen, setLocationOpen] = useState(false);
 
@@ -54,7 +56,9 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       location,
       store,
       lines,
-      bill: computeBill(lines, billRules),
+      bill: computeBill(lines, billRules, coupon),
+      coupon,
+      setCoupon,
       cartOpen,
       locationOpen,
       openCart: () => setCartOpen(true),
@@ -68,7 +72,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       missingAt: (other) => lines.map((l) => l.product).filter((p, i, all) => other.unavailable.includes(p.id) && all.indexOf(p) === i),
       changeLocation,
     }),
-    [location, store, lines, entries, cartOpen, locationOpen, inStore, setQuantity, changeLocation],
+    [location, store, lines, coupon, entries, cartOpen, locationOpen, inStore, setQuantity, changeLocation],
   );
 
   return <ShopContext.Provider value={state}>{children}</ShopContext.Provider>;

@@ -1,5 +1,5 @@
 import type { ElementType, HTMLAttributes, ReactNode } from 'react';
-import { ArrowRight, Check, ShoppingCart, Zap } from 'lucide-react';
+import { ArrowRight, Bike, ShoppingCart, Zap } from 'lucide-react';
 import { useCountUp } from '../core/motion';
 import { cx } from '../core/utils';
 import type { IconType } from '../core/types';
@@ -22,16 +22,14 @@ export interface FreeDeliveryProgressProps extends HTMLAttributes<HTMLDivElement
   goal: number;
 }
 
-/** How much more to add for free delivery. Shrinks to one line once it is reached. */
+/** One short line: how much more to add for free delivery, and a thin bar. Same height once it is reached. */
 export function FreeDeliveryProgress({ itemTotal, goal, className, ...rest }: FreeDeliveryProgressProps) {
   const left = Math.max(0, goal - itemTotal);
-  const done = left === 0;
   return (
-    <div className={cx('mn-freeship', done && 'is-done', className)} {...rest}>
-      <p aria-live="polite">
-        {done ? <><Check aria-hidden /><strong>Delivery is free</strong></> : <span><strong>{rupees(left)}</strong> more for free delivery</span>}
-      </p>
-      {!done && <Progress value={itemTotal} max={goal} label="Progress to free delivery" />}
+    <div className={cx('mn-freeship', className)} {...rest}>
+      <Bike aria-hidden />
+      <span aria-live="polite">{left ? <><b>{rupees(left)}</b> more for free delivery</> : 'You have free delivery'}</span>
+      <Progress size="sm" value={Math.min(itemTotal, goal)} max={goal} label="Progress to free delivery" />
     </div>
   );
 }
@@ -76,12 +74,13 @@ export interface BillSummaryProps extends HTMLAttributes<HTMLElement> {
   bill: Bill;
   /** Normal delivery fee, struck through when delivery is free. */
   deliveryFee: number;
-  /** Only items, delivery and handling. Use it when the total is shown right beside it. */
+  /** Short version for the cart: items, delivery, handling, then the total with the saving. */
   plain?: boolean;
 }
 
 /** Every charge on its own line, savings first, total last. */
 export function BillSummary({ bill, deliveryFee, plain, className, ...rest }: BillSummaryProps) {
+  const total = useCountUp(bill.total);
   return (
     <section className={cx('mn-bill', plain && 'mn-bill--plain', className)} aria-label="Bill summary" {...rest}>
       {!plain && <Text as="h3" variant="section-title">Bill summary</Text>}
@@ -93,7 +92,11 @@ export function BillSummary({ bill, deliveryFee, plain, className, ...rest }: Bi
           <dd>{bill.delivery === 0 ? <><s>{rupees(deliveryFee)}</s> <strong>Free</strong></> : rupees(bill.delivery)}</dd>
         </div>
         <div><dt>Handling</dt><dd>{rupees(bill.handling)}</dd></div>
-        {!plain && <div className="is-total"><dt>To pay</dt><dd>{rupees(bill.total)}</dd></div>}
+        {bill.couponOff > 0 && <div className="is-saving"><dt>Coupon</dt><dd>−{rupees(bill.couponOff)}</dd></div>}
+        <div className="is-total">
+          <dt>{plain ? 'Total' : 'To pay'}{plain && bill.savings + bill.couponOff > 0 && <span>You save {rupees(bill.savings + bill.couponOff)}</span>}</dt>
+          <dd>{rupees(total)}</dd>
+        </div>
       </dl>
     </section>
   );
@@ -114,6 +117,8 @@ export interface CartDrawerProps {
   children: ReactNode[];
   /** One or two CartItems with quantity 0 that are enough to make delivery free. */
   suggestions?: ReactNode[];
+  /** Coupon line above the charges, usually <CouponRow>. */
+  coupon?: ReactNode;
   onCheckout: () => void;
   onBrowse?: () => void;
   /** Show in the page flow, for the component preview. */
@@ -122,13 +127,12 @@ export interface CartDrawerProps {
 
 /**
  * The cart, over any page. Items come first, then what is left for free delivery, then charges.
- * The total and the checkout button stay on screen.
+ * The total sits right under the charges. The checkout button repeats it and stays on screen.
  */
 export function CartDrawer({
-  open, onClose, bill, store, destination, freeDeliveryFrom, deliveryFee, children, suggestions = [], onCheckout, onBrowse, inline,
+  open, onClose, bill, store, destination, freeDeliveryFrom, deliveryFee, children, suggestions = [], coupon, onCheckout, onBrowse, inline,
 }: CartDrawerProps) {
   const empty = bill.count === 0;
-  const toPay = useCountUp(bill.total);
   return (
     <Drawer
       open={open}
@@ -148,15 +152,9 @@ export function CartDrawer({
       }
       footer={
         empty ? undefined : (
-          <>
-            <div className="mn-cart-pay">
-              <strong><span className="u-sr">To pay </span>{rupees(toPay)}</strong>
-              {bill.savings > 0 && <span>You save {rupees(bill.savings)}</span>}
-            </div>
-            <Button variant="primary" size="xl" disabled={!store.open} onClick={onCheckout} className="mn-cart-checkout">
-              {store.open ? 'Go to checkout' : `Opens at ${store.opensAt}`}
-            </Button>
-          </>
+          <Button variant="primary" size="lg" disabled={!store.open} onClick={onCheckout} className="mn-cart-checkout">
+            {store.open ? `Go to checkout · ${rupees(bill.total)}` : `Opens at ${store.opensAt}`}
+          </Button>
         )
       }
     >
@@ -178,6 +176,7 @@ export function CartDrawer({
               <ul className="mn-cart-items">{suggestions}</ul>
             </section>
           )}
+          {coupon}
           <BillSummary plain bill={bill} deliveryFee={deliveryFee} />
         </>
       )}

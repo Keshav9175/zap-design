@@ -3,7 +3,7 @@
  * so a role is only a name, a scope and a list.
  */
 import {
-  Boxes, ChartColumn, Headset, History, LayoutGrid, PackageCheck, ReceiptText, Settings, ShieldCheck, ShoppingBasket, Store, Tags, UserCog, Users,
+  Warehouse, ChartColumn, Headset, History, LayoutGrid, PackageCheck, ReceiptText, Settings, ShieldCheck, ShoppingBasket, Store, Tags, UserCog, Users,
 } from 'lucide-react';
 import type { IconType } from '@/zapkart';
 
@@ -27,6 +27,7 @@ export const permissionIds = [
   'inventory.view', 'inventory.adjust', 'inventory.hide',
   'products.view', 'products.edit', 'products.archive', 'categories.edit',
   'stores.view', 'stores.open', 'stores.edit', 'stores.create',
+  'partners.view', 'partners.manage',
   'customers.view', 'customers.contact', 'customers.block',
   'staff.view', 'staff.manage', 'roles.manage',
   'reports.view', 'reports.export', 'activity.view', 'settings.manage',
@@ -44,10 +45,10 @@ export const modules: ModuleInfo[] = [
     ],
   },
   {
-    id: 'inventory', label: 'Inventory', icon: Boxes, permissions: [
+    id: 'inventory', label: 'Inventory', icon: Warehouse, permissions: [
       { id: 'inventory.view', label: 'See stock', description: 'Stock on the shelf for each product.' },
       { id: 'inventory.adjust', label: 'Change stock', description: 'Receive deliveries and correct counts.', needs: 'inventory.view' },
-      { id: 'inventory.hide', label: 'Hide from customers', description: 'Stop selling a product at a store without changing its stock.', needs: 'inventory.view' },
+      { id: 'inventory.hide', label: 'Hide from shoppers', description: 'Stop selling a product at a store without changing its stock.', needs: 'inventory.view' },
     ],
   },
   {
@@ -61,16 +62,18 @@ export const modules: ModuleInfo[] = [
   {
     id: 'stores', label: 'Stores', icon: Store, permissions: [
       { id: 'stores.view', label: 'See store details', description: 'Address, hours, delivery area and team.' },
-      { id: 'stores.open', label: 'Pause and resume orders', description: 'Stop new orders for a while when a store is too busy.', needs: 'stores.view' },
+      { id: 'stores.open', label: 'Make stores active or inactive', description: 'Stop new orders for a while when a store is too busy.', needs: 'stores.view' },
       { id: 'stores.edit', label: 'Edit stores', description: 'Change hours, address and delivery area.', needs: 'stores.view' },
-      { id: 'stores.create', label: 'Open new stores', description: 'Add a store to ZapKart.', needs: 'stores.edit' },
+      { id: 'stores.create', label: 'Add and archive stores', description: 'Bring in a new store, or take one off ZapKart.', needs: 'stores.edit' },
+      { id: 'partners.view', label: 'See owners', description: 'The business behind each store, with its papers and bank account.', needs: 'stores.view' },
+      { id: 'partners.manage', label: 'Add and edit owners', description: 'Bring in a new business or change its details.', needs: 'partners.view' },
     ],
   },
   {
-    id: 'customers', label: 'Customers', icon: Users, permissions: [
-      { id: 'customers.view', label: 'See customers', description: 'Names and order history.' },
+    id: 'customers', label: 'Shoppers', icon: Users, permissions: [
+      { id: 'customers.view', label: 'See shoppers', description: 'Names and order history.' },
       { id: 'customers.contact', label: 'See phone and address', description: 'Without this, contact details stay hidden.', needs: 'customers.view' },
-      { id: 'customers.block', label: 'Block customers', description: 'Stop a customer from placing orders.', needs: 'customers.view' },
+      { id: 'customers.block', label: 'Block shoppers', description: 'Stop a shopper from placing orders.', needs: 'customers.view' },
     ],
   },
   {
@@ -117,7 +120,7 @@ export const homeLayouts: { value: HomeLayout; label: string; description: strin
   { value: 'network', label: 'All stores', description: 'Sales and problems across every store', icon: LayoutGrid },
   { value: 'store', label: 'One store', description: 'Orders, stock and team of a single store', icon: Store },
   { value: 'packing', label: 'Packing', description: 'The next order to pack, then the queue', icon: PackageCheck },
-  { value: 'stock', label: 'Stock', description: 'What is running out and needs a refill', icon: Boxes },
+  { value: 'stock', label: 'Stock', description: 'What is running out and needs a refill', icon: Warehouse },
   { value: 'catalog', label: 'Products', description: 'Products that need a photo or a fix', icon: Tags },
   { value: 'support', label: 'Support', description: 'Late orders and refund requests', icon: Headset },
 ];
@@ -125,14 +128,18 @@ export const homeLayouts: { value: HomeLayout; label: string; description: strin
 export const defaultRoles: Role[] = [
   { id: 'super-admin', name: 'Super admin', description: 'Runs ZapKart. Sees and changes everything in every store.', scope: 'all', home: 'network', permissions: [...permissionIds], builtIn: true, locked: true },
   {
+    id: 'store-owner', name: 'Store owner', description: 'Owns one or more stores. Gets a login when the store is added.', scope: 'store', home: 'store', builtIn: true,
+    permissions: ['orders.view', 'orders.pack', 'orders.cancel', 'inventory.view', 'inventory.adjust', 'inventory.hide', 'stores.view', 'stores.open', 'stores.edit', 'partners.view', 'staff.view', 'staff.manage', 'reports.view', 'reports.export'],
+  },
+  {
     id: 'store-manager', name: 'Store manager', description: 'Runs one store: its orders, stock and team.', scope: 'store', home: 'store', builtIn: true,
     permissions: ['orders.view', 'orders.pack', 'orders.cancel', 'inventory.view', 'inventory.adjust', 'inventory.hide', 'stores.view', 'stores.open', 'staff.view', 'staff.manage', 'reports.view'],
   },
   { id: 'packer', name: 'Order packer', description: 'Accepts and packs orders at one store.', scope: 'store', home: 'packing', builtIn: true, permissions: ['orders.view', 'orders.pack'] },
   { id: 'stock-keeper', name: 'Stock keeper', description: 'Receives deliveries and keeps stock counts right.', scope: 'store', home: 'stock', builtIn: true, permissions: ['inventory.view', 'inventory.adjust', 'inventory.hide'] },
   { id: 'catalog-manager', name: 'Catalog manager', description: 'Looks after products, prices and categories.', scope: 'all', home: 'catalog', builtIn: true, permissions: ['products.view', 'products.edit', 'products.archive', 'categories.edit', 'inventory.view'] },
-  { id: 'support', name: 'Customer support', description: 'Helps customers with late, wrong or cancelled orders.', scope: 'all', home: 'support', builtIn: true, permissions: ['orders.view', 'orders.cancel', 'orders.refund', 'customers.view', 'customers.contact', 'customers.block'] },
-  { id: 'accounts', name: 'Accounts', description: 'Checks sales and refunds. Cannot change orders.', scope: 'all', home: 'network', permissions: ['orders.view', 'stores.view', 'reports.view', 'reports.export'] },
+  { id: 'support', name: 'Support', description: 'Helps shoppers with late, wrong or cancelled orders.', scope: 'all', home: 'support', builtIn: true, permissions: ['orders.view', 'orders.cancel', 'orders.refund', 'customers.view', 'customers.contact', 'customers.block'] },
+  { id: 'accounts', name: 'Accounts', description: 'Checks sales and refunds. Cannot change orders.', scope: 'all', home: 'network', permissions: ['orders.view', 'stores.view', 'partners.view', 'reports.view', 'reports.export'] },
 ];
 
 /** Turning one permission on or off also moves the ones that depend on it. */

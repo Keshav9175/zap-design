@@ -52,7 +52,7 @@
 
 /* Credit card input */
 .mn-card-input { display: flex; align-items: center; gap: 8px; height: var(--h-lg, 40px); padding: 0 12px; border: 1px solid var(--border-strong); border-radius: var(--r-sm); background: var(--bg-surface); transition: border-color var(--dur-fast), box-shadow var(--dur-fast); }
-.mn-card-input:focus-within { border-color: var(--border-focus); box-shadow: 0 0 0 4px var(--focus-ring); }
+.mn-card-input:focus-within { border-color: var(--field-focus); box-shadow: 0 0 0 3px var(--field-glow); }
 .mn-card-input > svg { width: 16px; height: 16px; color: var(--fg-tertiary); flex: none; }
 .mn-card-input input { all: unset; min-width: 0; height: 100%; font-size: var(--fs-sm); color: var(--fg); font-variant-numeric: tabular-nums; }
 .mn-card-input input::placeholder { color: var(--fg-tertiary); }

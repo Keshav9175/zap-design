@@ -2,7 +2,9 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type R
 import { ChevronDown, X } from 'lucide-react';
 import { cx, useClickOutside, useControllable } from '../core/utils';
 import type { IconType } from '../core/types';
+import { useFloating } from '../core/floating';
 import { useFieldControl } from './Field';
+import type { InputSize } from './Input';
 
 export interface ComboboxOption {
   value: string;
@@ -29,9 +31,12 @@ interface ComboboxBaseProps {
   invalid?: boolean;
   /** Multi-select: tokens shown before collapsing into "+N". */
   maxTokens?: number;
+  /** sm 28 · md 32 (default) · lg 40. */
+  size?: InputSize;
   id?: string;
   className?: string;
   'aria-label'?: string;
+  'aria-labelledby'?: string;
 }
 
 export interface ComboboxSingleProps extends ComboboxBaseProps {
@@ -59,7 +64,7 @@ const toList = (v: string | string[] | null | undefined): string[] => (v == null
 export function Combobox(props: ComboboxProps) {
   const {
     options, placeholder = 'Select', icon: Icon, searchable, searchPlaceholder = 'Search', emptyText = 'No matches',
-    disabled, invalid, maxTokens = 2, className,
+    disabled, invalid, maxTokens = 2, size = 'md', className,
   } = props;
   const multi = props.multiple === true;
   const base = useId();
@@ -82,6 +87,8 @@ export function Combobox(props: ComboboxProps) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const typed = useRef({ text: '', at: 0 });
 
   const wired = useFieldControl({ id: props.id, disabled }, invalid);
 
@@ -105,6 +112,7 @@ export function Combobox(props: ComboboxProps) {
   };
 
   useClickOutside([rootRef], () => hide(false), open);
+  useFloating(open, triggerRef, panelRef, true);
 
   // Move focus into the popup when it opens.
   useEffect(() => {
@@ -149,6 +157,14 @@ export function Combobox(props: ComboboxProps) {
         break;
       case 'Escape': e.preventDefault(); e.stopPropagation(); hide(); break;
       case 'Tab': hide(false); break;
+      default:
+        // Type a letter or two to jump to an option, like a normal list
+        if (!searchable && e.key.length === 1 && !e.ctrlKey && !e.metaKey) {
+          const now = Date.now();
+          typed.current = { text: (now - typed.current.at < 700 ? typed.current.text : '') + e.key.toLowerCase(), at: now };
+          const hit = filtered.findIndex((o) => !o.disabled && o.label.toLowerCase().startsWith(typed.current.text));
+          if (hit >= 0) setActive(hit);
+        }
     }
   };
 
@@ -197,15 +213,17 @@ export function Combobox(props: ComboboxProps) {
       <button
         ref={triggerRef}
         type="button"
-        className={cx('mn-combobox-trigger', wired.invalid && 'is-invalid')}
+        className={cx('mn-combobox-trigger', size !== 'md' && `mn-input--${size}`, wired.invalid && 'is-invalid')}
         id={wired.id}
         disabled={wired.disabled}
+        role="combobox"
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         aria-describedby={wired['aria-describedby']}
         aria-invalid={wired['aria-invalid']}
         aria-label={props['aria-label']}
+        aria-labelledby={props['aria-labelledby']}
         onClick={() => (open ? hide() : show())}
         onKeyDown={onTriggerKey}
       >
@@ -214,7 +232,7 @@ export function Combobox(props: ComboboxProps) {
         <ChevronDown aria-hidden />
       </button>
       {open && (
-        <div className="mn-menu" onKeyDown={onPopupKey}>
+        <div ref={panelRef} popover="manual" className="mn-menu mn-floating" onKeyDown={onPopupKey}>
           {searchable && (
             <div className="mn-menu-search">
               <input

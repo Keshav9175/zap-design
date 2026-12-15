@@ -364,7 +364,7 @@ export function PreviewPage() {
             <State label="Delivering here" width={440}><PlaceOption place={addresses[0]} store={storeFor(addresses[0].pincode)} current onPick={() => undefined} /></State>
             <State label="Another address" width={440}><PlaceOption place={addresses[1]} store={storeFor(addresses[1].pincode)} onPick={() => undefined} /></State>
             <State label="Not in our area" width={440}><PlaceOption place={addresses[2]} onPick={() => undefined} /></State>
-            <State label="New address" width={440}><AddressForm area={places[0]} store={stores[0]} onBack={() => undefined} onSave={() => undefined} /></State>
+            <State label="New address" width={440}><AddressForm area={places[0]} street="12th Main" onBack={() => undefined} onSave={() => undefined} /></State>
           </Demo>
           <Demo name="ProductFilters">
             <State label="Sidebar" width={240}><ProductFilters {...filterProps} /></State>

@@ -1,15 +1,16 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Ban, Lock, Mail, MapPin, Phone, RotateCcw, Send, ShieldCheck, UserPlus, UserX } from 'lucide-react';
-import { Alert, Badge, Button, Checkbox, DescriptionList, Drawer, Field, Input, List, ListItem, Person, RadioGroup, rupees, Status, useToast } from '@/zapkart';
+import { Alert, Avatar, Badge, Button, Checkbox, DescriptionList, Drawer, Field, Input, List, ListItem, Person, RadioGroup, rupees, Status, useToast } from '@/zapkart';
 import { ConfirmDialog } from '@admin/components/Dialogs';
+import { differs, useUnsavedPanel } from '@admin/components/Unsaved';
 import { OrderStatusTag } from '@admin/components/Order';
 import { ResourceTable } from '@admin/components/ResourceTable';
 import { Screen } from '@admin/components/Screen';
 import { ago } from '@admin/data/clock';
 import { orderTotal, staffStatusInfo } from '@admin/data/rules';
 import type { Customer, Staff as StaffMember } from '@admin/data/types';
-import { useAdmin } from '@admin/state/AdminData';
+import { useAdmin, useNow } from '@admin/state/AdminData';
 import { useSession } from '@admin/state/Session';
 
 /** Opens a record from the address bar, so search results and links land on it. */
@@ -20,8 +21,9 @@ function useOpen() {
 
 /* --------------------------------------------------------------- Customers */
 
-export function Customers() {
-  const { customers, orders, products, settings, now, setBlocked } = useAdmin();
+export function Shoppers() {
+  const { customers, orders, products, settings, setBlocked } = useAdmin();
+  const now = useNow();
   const { can, user } = useSession();
   const { toast } = useToast();
   const go = useNavigate();
@@ -33,25 +35,25 @@ export function Customers() {
   const spend = (c: Customer) => c.pastSpend + mine(c).filter((o) => o.status !== 'cancelled').reduce((n, o) => n + orderTotal(o, products, settings).total, 0);
   const count = (c: Customer) => c.pastOrders + mine(c).length;
   return (
-    <Screen title="Customers" needs="customers.view">
+    <Screen title="Shoppers" needs="customers.view">
       <ResourceTable
-        label="Customers" noun="customers" rows={customers} rowKey={(c) => c.id} onRowClick={(c) => setOpen(c.id)} defaultSort={{ key: 'spend', direction: 'desc' }} empty={{ art: 'no-team', title: 'No customers yet', text: 'People show up here after they sign up on the website.' }}
+        uses={[orders, products, settings, contact]} label="Shoppers" noun="shoppers" rows={customers} rowKey={(c) => c.id} onRowClick={(c) => setOpen(c.id)} defaultSort={{ key: 'spend', direction: 'desc' }} empty={{ art: 'no-team', title: 'No shoppers yet', text: 'People show up here after they sign up on the website.' }}
         search={{ placeholder: contact ? 'Search by name, phone or email' : 'Search by name', text: (c) => `${c.name} ${c.area} ${contact ? `${c.phone} ${c.email}` : ''}` }}
         filters={[{ id: 'area', label: 'Area', options: [...new Set(customers.map((c) => c.area))].map((a) => ({ value: a, label: a })), test: (c, v) => c.area === v }, { id: 'state', label: 'Status', options: [{ value: 'blocked', label: 'Blocked' }, { value: 'new', label: 'New this month' }], test: (c, v) => (v === 'blocked' ? !!c.blocked : c.joined === 'Dec 2026') }]}
         columns={[
-          { key: 'name', header: 'Customer', sortable: true, render: (c) => <Person name={c.name} meta={contact ? c.phone : c.area} /> },
+          { key: 'name', header: 'Shopper', width: '30%', sortable: true, render: (c) => <Person name={c.name} meta={contact ? c.phone : c.area} /> },
           { key: 'area', header: 'Area', hide: 'tablet', sortable: true },
-          { key: 'orders', header: 'Orders', numeric: true, sortable: true, sortValue: count, render: count },
-          { key: 'spend', header: 'Spent', numeric: true, sortable: true, sortValue: spend, render: (c) => rupees(spend(c)), hide: 'phone' },
+          { key: 'orders', header: 'Orders', className: 'adm-col-num', numeric: true, sortable: true, sortValue: count, render: count },
+          { key: 'spend', header: 'Spent', numeric: true, className: 'adm-key', sortable: true, sortValue: spend, render: (c) => rupees(spend(c)), hide: 'phone' },
           { key: 'joined', header: 'Joined', hide: 'tablet' },
-          { key: 'state', header: '', srHeader: 'Status', shrink: true, render: (c) => c.blocked && <Badge tone="danger">Blocked</Badge> },
+          { key: 'state', header: '', srHeader: 'Status', width: 112, className: 'adm-col-num', render: (c) => c.blocked && <Badge tone="danger">Blocked</Badge> },
         ]}
       />
       <Drawer open={!!picked} onClose={() => setOpen(null)} title={picked?.name} leading={picked && <Person name={picked.name} label="" size="sm" />}
-        footer={picked && can('customers.block') && (picked.blocked ? <Button icon={RotateCcw} onClick={() => { setBlocked(picked.id, false, user.name); toast({ title: `${picked.name} can order again` }); }}>Unblock customer</Button> : <Button variant="danger-ghost" icon={Ban} onClick={() => setAsk(true)}>Block customer</Button>)}>
+        footer={picked && can('customers.block') && (picked.blocked ? <Button icon={RotateCcw} onClick={() => { setBlocked(picked.id, false, user.name); toast({ title: `${picked.name} can order again` }); }}>Unblock shopper</Button> : <Button variant="danger-ghost" icon={Ban} onClick={() => setAsk(true)}>Block shopper</Button>)}>
         {picked && (
           <div className="adm-drawer">
-            {picked.blocked && <Alert tone="danger" title="Blocked" text="This customer can’t place orders." />}
+            {picked.blocked && <Alert tone="danger" title="Blocked" text="This shopper can’t place orders." />}
             {contact ? <ul className="adm-facts"><li><Phone aria-hidden />{picked.phone}</li><li><Mail aria-hidden />{picked.email}</li><li><MapPin aria-hidden />{picked.address}</li></ul> : <ul className="adm-facts"><li><Lock aria-hidden />Your role can’t see contact details.</li></ul>}
             <DescriptionList items={[{ term: 'Orders', detail: count(picked) }, { term: 'Spent', detail: rupees(spend(picked)) }, { term: 'Joined', detail: picked.joined }]} />
             <h3 className="adm-sub">Orders today</h3>
@@ -59,7 +61,7 @@ export function Customers() {
           </div>
         )}
       </Drawer>
-      <ConfirmDialog open={ask} onClose={() => setAsk(false)} icon={Ban} title={`Block ${picked?.name}?`} confirm="Block customer" text="They can log in but can’t place orders. You can unblock them any time." onConfirm={() => { if (picked) { setBlocked(picked.id, true, user.name); toast({ title: `${picked.name} is blocked`, tone: 'info' }); } }} />
+      <ConfirmDialog open={ask} onClose={() => setAsk(false)} icon={Ban} title={`Block ${picked?.name}?`} confirm="Block shopper" text="They can log in but can’t place orders. You can unblock them any time." onConfirm={() => { if (picked) { setBlocked(picked.id, true, user.name); toast({ title: `${picked.name} is blocked`, tone: 'info' }); } }} />
     </Screen>
   );
 }
@@ -78,16 +80,16 @@ export function Staff() {
   const roleOf = (s: StaffMember) => roles.find((r) => r.id === s.roleId);
   const place = (s: StaffMember) => (roleOf(s)?.scope === 'all' ? 'All stores' : s.storeIds.map((id) => stores.find((x) => x.id === id)?.name).join(', ') || 'No store');
   // A manager can look after people below them, never themselves or another manager
-  const mayEdit = (s: StaffMember) => can('staff.manage') && s.id !== user.id && (role.scope === 'all' || (roleOf(s)?.scope === 'store' && s.roleId !== role.id));
+  const mayEdit = (s: StaffMember) => can('staff.manage') && s.id !== user.id && (role.scope === 'all' || (roleOf(s)?.scope === 'store' && s.roleId !== role.id && s.roleId !== 'store-owner'));
   const inviteButton = <Button variant="primary" icon={UserPlus} onClick={() => setInvite(true)}>Invite person</Button>;
   return (
     <Screen title={role.scope === 'store' ? 'My team' : 'Staff'} needs="staff.view" actions={can('staff.manage') && inviteButton}>
       <ResourceTable
-        label="Staff" noun="people" rows={rows} rowKey={(s) => s.id} onRowClick={(s) => setOpen(s.id)} empty={{ art: 'no-team', title: 'No one here yet', text: 'Invite people and choose what they can do.', actions: can('staff.manage') && inviteButton }}
+        uses={[roles, stores, user]} label="Staff" noun="people" rows={rows} rowKey={(s) => s.id} onRowClick={(s) => setOpen(s.id)} empty={{ art: 'no-team', title: 'No one here yet', text: 'Invite people and choose what they can do.', actions: can('staff.manage') && inviteButton }}
         search={{ placeholder: 'Search by name or email', text: (s) => `${s.name} ${s.email}` }}
         filters={[{ id: 'role', label: 'Role', options: roles.filter((r) => role.scope === 'all' || r.scope === 'store').map((r) => ({ value: r.id, label: r.name })), test: (s, v) => s.roleId === v }, { id: 'status', label: 'Status', options: Object.entries(staffStatusInfo).map(([value, i]) => ({ value, label: i.label })), test: (s, v) => s.status === v }]}
         columns={[
-          { key: 'name', header: 'Name', sortable: true, render: (s) => <Person name={s.name} label={s.id === user.id ? `${s.name} (you)` : s.name} meta={s.email} /> },
+          { key: 'name', header: 'Name', width: '30%', sortable: true, render: (s) => <Person name={s.name} avatar={s.photo && <Avatar name={s.name} src={s.photo} size="md" />} label={s.id === user.id ? `${s.name} (you)` : s.name} meta={s.email} /> },
           { key: 'role', header: 'Role', sortable: true, sortValue: (s) => roleOf(s)?.name, render: (s) => roleOf(s)?.name },
           { key: 'place', header: 'Works at', hide: 'phone', render: (s) => <span className="u-muted">{place(s)}</span> },
           { key: 'status', header: 'Status', hide: 'phone', render: (s) => <Status tone={staffStatusInfo[s.status].tone}>{staffStatusInfo[s.status].label}</Status> },
@@ -106,12 +108,15 @@ function StaffDrawer({ person, editable, onClose, onOff }: { person?: StaffMembe
   const { role: me, myStores, user } = useSession();
   const { toast } = useToast();
   // People can only hand out roles at or below their own reach
-  const choices = roles.filter((r) => me.scope === 'all' || (r.scope === 'store' && r.id !== me.id));
+  const choices = roles.filter((r) => me.scope === 'all' || (r.scope === 'store' && r.id !== me.id && r.id !== 'store-owner'));
   const [d, setD] = useState<StaffMember>(() => person ?? { id: `n${staff.length}`, name: '', email: '', phone: '', roleId: (choices.find((r) => r.id === 'packer') ?? choices[choices.length - 1]).id, storeIds: myStores.length === 1 ? [myStores[0].id] : [], status: 'invited', lastSeen: 'Invited today' });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const chosen = roles.find((r) => r.id === d.roleId);
+  const [start] = useState(d);
+  const [askRole, setAskRole] = useState(false);
+  const { close, dialog } = useUnsavedPanel(editable && differs(d, start), onClose);
   const set = (p: Partial<StaffMember>) => { setD({ ...d, ...p }); setErrors({}); };
-  const save = () => {
+  const save = (sure: boolean) => {
     const e: Record<string, string> = {};
     if (!d.name.trim()) e.name = 'Write their name.';
     if (!/^\S+@\S+\.\S+$/.test(d.email)) e.email = 'Write a full email, like name@zapkart.example.';
@@ -119,13 +124,14 @@ function StaffDrawer({ person, editable, onClose, onOff }: { person?: StaffMembe
     if (chosen?.scope === 'store' && d.storeIds.length === 0) e.stores = 'Choose at least one store.';
     setErrors(e);
     if (Object.keys(e).length) return;
+    if (person && person.status !== 'off' && person.roleId !== d.roleId && !sure) { setAskRole(true); return; }
     saveStaff({ ...d, name: d.name.trim(), storeIds: chosen?.scope === 'all' ? [] : d.storeIds }, user.name);
     toast(person ? { title: 'Changes saved', text: d.name } : { title: 'Invite sent', text: `${d.name} gets an email to set a password.` });
     onClose();
   };
   return (
-    <Drawer open onClose={onClose} title={person?.name ?? 'Invite person'} leading={person && <Person name={person.name} label="" size="sm" />}
-      footer={editable ? <><Button variant="primary" icon={person ? undefined : Send} onClick={save}>{person ? 'Save changes' : 'Send invite'}</Button>
+    <><Drawer open onClose={close} title={person?.name ?? 'Invite person'} leading={person && <Person name={person.name} label="" size="sm" />}
+      footer={editable ? <><Button variant="primary" icon={person ? undefined : Send} onClick={() => save(false)}>{person ? 'Save changes' : 'Send invite'}</Button>
         {person?.status === 'active' && onOff && <Button variant="danger-ghost" onClick={onOff}>Turn off access</Button>}
         {person?.status === 'off' && <Button onClick={() => { saveStaff({ ...person, status: 'active' }, user.name); toast({ title: `${person.name} can log in again` }); onClose(); }}>Turn on access</Button>}
         {person?.status === 'invited' && <Button onClick={() => toast({ title: 'Invite sent again', text: person.email })}>Send again</Button>}</> : undefined}>
@@ -139,6 +145,8 @@ function StaffDrawer({ person, editable, onClose, onOff }: { person?: StaffMembe
         ) : <p className="adm-result"><ShieldCheck aria-hidden />This role works across every store.</p>}
       </fieldset>
     </Drawer>
+      <ConfirmDialog open={askRole} onClose={() => setAskRole(false)} icon={ShieldCheck} danger={false} title={`Make ${person?.name} ${/^[aeiou]/i.test(chosen?.name ?? '') ? 'an' : 'a'} ${chosen?.name.toLowerCase()}?`} confirm="Change role" cancel="Go back" text="What they can see and do changes right away." onConfirm={() => save(true)} />
+      {dialog}</>
   );
 }
 

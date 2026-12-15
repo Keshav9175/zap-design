@@ -49,7 +49,7 @@ const packersAt: Record<string, string[]> = {
   indiranagar: ['Imran Sheikh', 'Lakshmi Pillai'], koramangala: ['Farah Ansari', 'Nikhil Gowda'], hsr: ['Ananya Das'], jayanagar: ['Tanvi Bhat'], whitefield: ['Yusuf Pasha'],
 };
 const notes = ['Please do not ring the bell, baby is asleep.', 'Leave the bag with the guard at gate 2.', 'Call when you reach the lobby.', 'Ripe bananas please, not green.'];
-const cancelReasons = ['Customer changed their mind', 'Item out of stock', 'Wrong address', 'Payment failed'];
+const cancelReasons = ['Shopper changed their mind', 'Item out of stock', 'Wrong address', 'Payment failed'];
 
 /** Minutes ago → status, for the newest orders of an open store. The rest are finished. */
 const live: [age: number, status: OrderStatus][] = [
@@ -159,10 +159,10 @@ const days = (d: number, mins = 0) => (d * DAY) / MINUTE + mins;
 export const initialActivity: Activity[] = [
   entry(7, 'Imran Sheikh', 'Packed 4 orders in a row', 'orders', 'indiranagar'),
   entry(16, 'Kavya Reddy', 'Received 40 × Toned milk, 1 litre', 'inventory', 'indiranagar'),
-  entry(28, 'Arjun Rao', 'Paused orders at HSR Layout: power cut', 'stores', 'hsr'),
+  entry(28, 'Arjun Rao', 'Made HSR Layout inactive: power cut', 'stores', 'hsr'),
   entry(41, 'Meera Iyer', 'Refunded ₹236 to Gayatri Murthy', 'orders', 'hsr'),
   entry(56, 'Rohan Deshpande', 'Changed the price of Basmati rice, 5 kg from ₹680 to ₹665', 'products'),
-  entry(74, 'Priya Nair', 'Hid Elaichi rusk from customers', 'inventory', 'indiranagar'),
+  entry(74, 'Priya Nair', 'Hid Elaichi rusk from shoppers', 'inventory', 'indiranagar'),
   entry(95, 'Farah Ansari', 'Cancelled an order: item out of stock', 'orders', 'koramangala'),
   entry(128, 'Ananya Das', 'Corrected the count of Farm eggs from 12 to 0', 'inventory', 'hsr'),
   entry(190, 'Divya Menon', 'Changed closing time to 11:30 pm', 'stores', 'whitefield'),

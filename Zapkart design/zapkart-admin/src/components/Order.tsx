@@ -5,7 +5,7 @@ import { Badge, Button, cx, KanbanCard, rupees, Status, useToast, plural, type B
 import { duration, minutesSince, timeOf } from '@admin/data/clock';
 import { canCancel, deliveryMinutes, flow, isActive, isLate, isSlow, itemCount, lineInfo, nextStatus, orderTotal, paymentInfo, statusInfo } from '@admin/data/rules';
 import type { Order, OrderStatus } from '@admin/data/types';
-import { useAdmin } from '@admin/state/AdminData';
+import { useAdmin, useNow } from '@admin/state/AdminData';
 import { useSession } from '@admin/state/Session';
 import { ConfirmDialog, ReasonDialog } from './Dialogs';
 
@@ -20,7 +20,8 @@ export function PaymentTag({ order }: { order: Order }) {
 
 /** How long the order has waited. Turns amber when the store is slow and red when the customer is waiting too long. */
 export function OrderAge({ order }: { order: Order }) {
-  const { now, settings } = useAdmin();
+  const { settings } = useAdmin();
+  const now = useNow();
   if (!isActive(order)) {
     const mins = deliveryMinutes(order);
     return <span className="u-muted u-num">{mins ? `In ${mins} min` : timeOf(order.placedAt)}</span>;
@@ -79,7 +80,7 @@ export function AdvanceButton({ order, children, ...rest }: { order: Order } & O
   );
 }
 
-const reasons = ['Item out of stock', 'Customer changed their mind', 'Wrong address', 'Store is too busy'];
+const reasons = ['Item out of stock', 'Shopper changed their mind', 'Wrong address', 'Store is too busy'];
 
 /** Cancel and refund, with their questions. Shows only what this role and this order allow. */
 export function OrderProblemButtons({ order }: { order: Order }) {
@@ -93,15 +94,15 @@ export function OrderProblemButtons({ order }: { order: Order }) {
   return (
     <>
       {mayRefund && <Button icon={RotateCcw} variant={order.payment.state === 'refund-requested' ? 'primary' : 'secondary'} onClick={() => setAsk('refund')}>Refund {amount}</Button>}
-      {mayCancel && <Button icon={Ban} onClick={() => setAsk('cancel')}>Cancel order</Button>}
+      {mayCancel && <Button variant="danger-ghost" icon={Ban} onClick={() => setAsk('cancel')}>Cancel order</Button>}
       <ReasonDialog
         open={ask === 'cancel'} onClose={() => setAsk(null)} icon={Ban} title={`Cancel ${order.id}?`} label="Why are you cancelling?" reasons={reasons} confirm="Cancel order"
-        text={order.payment.state === 'paid' ? `The items go back to the shelf and the customer is told. ${amount} will wait for a refund.` : 'The items go back to the shelf and the customer is told.'}
+        text={order.payment.state === 'paid' ? `The items go back to the shelf and the shopper is told. ${amount} will wait for a refund.` : 'The items go back to the shelf and the shopper is told.'}
         onConfirm={(r) => { cancelOrder(order.id, r, user.name); toast({ title: 'Order cancelled', text: order.id, tone: 'info' }); }}
       />
       <ConfirmDialog
         open={ask === 'refund'} onClose={() => setAsk(null)} icon={RotateCcw} danger={false} title={`Refund ${amount}?`} confirm={`Refund ${amount}`} cancel="Go back"
-        text={`The full amount goes back to the customer’s ${order.payment.method === 'Cash on delivery' ? 'ZapKart wallet' : order.payment.method === 'UPI' ? 'UPI account' : 'card'}. This can’t be undone.`}
+        text={`The full amount goes back to the shopper’s ${order.payment.method === 'Cash on delivery' ? 'ZapKart wallet' : order.payment.method === 'UPI' ? 'UPI account' : 'card'}. This can’t be undone.`}
         onConfirm={() => { refundOrder(order.id, user.name); toast({ title: `Refunded ${amount}`, text: order.id }); }}
       />
     </>

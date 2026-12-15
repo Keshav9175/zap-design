@@ -1,14 +1,14 @@
 import { useNavigate } from 'react-router';
 import { Card, IconBox, List, ListItem } from '@/zapkart';
 import { ago } from '@admin/data/clock';
-import { useAdmin } from '@admin/state/AdminData';
+import { useNow } from '@admin/state/AdminData';
 import { useAlerts } from './Alerts';
 import { State } from './States';
 
 /** Problems to fix now, worst first. Each row opens the place where it can be fixed. */
 export function Attention({ limit = 6 }: { limit?: number }) {
   const alerts = useAlerts().slice(0, limit);
-  const { now } = useAdmin();
+  const now = useNow();
   const go = useNavigate();
   return (
     <Card as="section" title="Needs attention" titleAs="h2" flush>

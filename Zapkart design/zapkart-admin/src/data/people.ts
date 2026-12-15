@@ -29,10 +29,14 @@ export const initialStaff: Staff[] = [
   person('sj1', 'Ritika Shah', 'store-manager', ['hebbal'], { status: 'invited', lastSeen: 'Invited 13 Dec' }),
   person('sk2', 'Joseph Mathew', 'packer', ['hsr'], { status: 'invited', lastSeen: 'Invited 14 Dec' }),
   person('sl3', 'Pooja Verma', 'packer', ['jayanagar'], { status: 'off', lastSeen: '28 Nov, 9:05 pm' }),
+  person('so1', 'Anand Krishnan', 'store-owner', ['indiranagar', 'whitefield'], { email: 'anand@freshbasket.example', phone: '9845012301', lastSeen: 'Today, 9:10 am' }),
+  person('so2', 'Sudha Rao', 'store-owner', ['koramangala', 'hsr'], { email: 'sudha@raodaily.example', phone: '9845012302', lastSeen: '25 min ago' }),
+  person('so3', 'Mahesh Gowda', 'store-owner', ['jayanagar'], { email: 'mahesh@southside.example', phone: '9845012303', lastSeen: 'Yesterday, 8:30 pm' }),
+  person('so4', 'Nisha Shah', 'store-owner', ['hebbal'], { email: 'nisha@lakeview.example', phone: '9845012304', status: 'invited', lastSeen: 'Invited 12 Dec' }),
 ];
 
 /** People you can log in as while trying the prototype. */
-export const demoAccounts = ['s01', 's02', 's08', 's03', 's04', 's05', 's06', 's07'];
+export const demoAccounts = ['s01', 'so2', 's02', 's08', 's03', 's04', 's05', 's06', 's07'];
 
 const customer = (id: string, name: string, area: string, line: string, joined: string, pastOrders: number, pastSpend: number, rest: Partial<Customer> = {}): Customer => ({
   id, name, area, address: `${line}, ${area}`, joined, pastOrders, pastSpend,
