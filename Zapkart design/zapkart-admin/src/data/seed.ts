@@ -1,8 +1,9 @@
 import { products } from '@/data/shop';
 import { DAY, MINUTE, seeded, START } from './clock';
+import { eventsFor, makePast, packersAt, pastShopper, toOrder } from './past';
 import { initialCustomers, riders } from './people';
 import { initialStores } from './stores';
-import type { Activity, CatalogProduct, Inventory, Order, OrderLine, OrderStatus, PlatformSettings } from './types';
+import type { Activity, CatalogProduct, Customer, Inventory, Order, OrderLine, OrderStatus, PlatformSettings } from './types';
 
 export const skuOf = (productId: string, packId: string) => `${productId}/${packId}`;
 
@@ -45,9 +46,6 @@ export function seedInventory(): Inventory {
 /* ------------------------------------------------------------------ Orders */
 
 const perStore: Record<string, number> = { indiranagar: 46, koramangala: 37, hsr: 12, jayanagar: 27, whitefield: 31 };
-const packersAt: Record<string, string[]> = {
-  indiranagar: ['Imran Sheikh', 'Lakshmi Pillai'], koramangala: ['Farah Ansari', 'Nikhil Gowda'], hsr: ['Ananya Das'], jayanagar: ['Tanvi Bhat'], whitefield: ['Yusuf Pasha'],
-};
 const notes = ['Please do not ring the bell, baby is asleep.', 'Leave the bag with the guard at gate 2.', 'Call when you reach the lobby.', 'Ripe bananas please, not green.'];
 const cancelReasons = ['Shopper changed their mind', 'Item out of stock', 'Wrong address', 'Payment failed'];
 
@@ -56,19 +54,6 @@ const live: [age: number, status: OrderStatus][] = [
   [0, 'placed'], [1, 'placed'], [3, 'placed'], [4, 'accepted'], [5, 'accepted'], [6, 'packed'], [8, 'packed'], [9, 'out_for_delivery'], [11, 'out_for_delivery'], [19, 'out_for_delivery'],
 ];
 const liveCount: Record<string, number> = { indiranagar: 10, koramangala: 8, jayanagar: 5, whitefield: 7, hsr: 0 };
-
-export function eventsFor(status: OrderStatus, placedAt: number, customer: string, packer: string, rider: string, pace = 1): Order['events'] {
-  const at = (mins: number) => placedAt + mins * pace * MINUTE;
-  const steps: Order['events'] = [
-    { label: 'Order placed', at: placedAt, by: customer },
-    { label: 'Accepted', at: at(1), by: packer },
-    { label: 'Packed', at: at(4), by: packer },
-    { label: 'Out for delivery', at: at(5), by: rider },
-    { label: 'Delivered', at: at(10), by: rider },
-  ];
-  const n = { placed: 1, accepted: 2, packed: 3, out_for_delivery: 4, delivered: 5, cancelled: 1 }[status];
-  return steps.slice(0, n);
-}
 
 export function seedOrders(): Order[] {
   const rand = seeded(42);
@@ -94,7 +79,8 @@ export function seedOrders(): Order[] {
       while (lines.length < size) {
         const p = pick(sellable);
         if (lines.some((l) => l.productId === p.id)) continue;
-        lines.push({ productId: p.id, packId: pick(p.packs).id, quantity: rand() < 0.72 ? 1 : 2 });
+        const pack = pick(p.packs);
+        lines.push({ productId: p.id, packId: pack.id, quantity: rand() < 0.72 ? 1 : 2, price: pack.price });
       }
       const customer = pick(locals);
       const method = rand() < 0.66 ? 'UPI' : rand() < 0.5 ? 'Card' : 'Cash on delivery';
@@ -136,6 +122,9 @@ export interface DayTotal {
   cancelled: number;
 }
 
+/** Jayanagar was shut for repairs from Monday 23 to Sunday 29 November. */
+const CLOSED = new Date(2026, 10, 23).getTime();
+
 /** The last 60 full days for each store, oldest first. */
 export const history: Record<string, DayTotal[]> = Object.fromEntries(
   initialStores.filter((s) => s.status !== 'setup').map((store, s) => {
@@ -145,11 +134,28 @@ export const history: Record<string, DayTotal[]> = Object.fromEntries(
     return [store.id, Array.from({ length: 60 }, (_, i): DayTotal => {
       const at = midnight - (60 - i) * DAY;
       const weekend = [0, 6].includes(new Date(at).getDay()) ? 1.22 : 1;
-      const orders = Math.round(base * weekend * (0.82 + (i / 60) * 0.2 + rand() * 0.14));
+      const orders = Math.round(base * weekend * (0.82 + (i / 60) * 0.2 + rand() * 0.14)) * (store.id === 'jayanagar' && at >= CLOSED && at < CLOSED + 7 * DAY ? 0 : 1);
       return { at, orders, sales: Math.round(orders * (296 + rand() * 46)), minutes: Math.round((store.etaMinutes + rand() * 2.4 - 0.8) * 10) / 10, cancelled: Math.round(orders * (0.02 + rand() * 0.03)) };
     })];
   }),
 );
+
+/** Monday 16 November until yesterday. Orders from before that are only kept as day totals. */
+export const PAST_DAYS = 29;
+/** Numbers the hand-made older orders use. */
+export const olderIds = ['ZK-48063', 'ZK-47600', 'ZK-46825'];
+export const past = makePast(Object.entries(history).map(([id, list]) => ({ id, orders: list.slice(-PAST_DAYS).map((d) => d.orders) })), initialProducts, new Set(olderIds));
+// Day totals follow the orders, so reports and payouts agree
+Object.entries(history).forEach(([id, list]) => list.slice(-PAST_DAYS).forEach((d, i) => { d.sales = past.sales[id][i]; }));
+
+const pastById = new Map(past.orders.map((o) => [o.id, o]));
+/** Someone from the sample list, or a shopper from an older order. */
+export const shopperOf = (customers: Customer[], id: string, storeId: string): Customer => customers.find((c) => c.id === id) ?? pastShopper(id, initialStores.find((s) => s.id === storeId)?.name);
+/** An older order by its number. */
+export function pastOrder(id: string | undefined): Order | undefined {
+  const o = id ? pastById.get(id) : undefined;
+  return o && toOrder(o, pastShopper(o.customerId).name);
+}
 
 /* ---------------------------------------------------------------- Activity */
 
@@ -160,7 +166,9 @@ export const initialActivity: Activity[] = [
   entry(7, 'Imran Sheikh', 'Packed 4 orders in a row', 'orders', 'indiranagar'),
   entry(16, 'Kavya Reddy', 'Received 40 × Toned milk, 1 litre', 'inventory', 'indiranagar'),
   entry(28, 'Arjun Rao', 'Made HSR Layout inactive: power cut', 'stores', 'hsr'),
+  entry(34, 'Neha Kulkarni', 'Added an adjustment of −₹2,400 to the payout PO-1010', 'payouts'),
   entry(41, 'Meera Iyer', 'Refunded ₹236 to Gayatri Murthy', 'orders', 'hsr'),
+  entry(52, 'Rohan Deshpande', 'Added the offer NEWYEAR100', 'offers'),
   entry(56, 'Rohan Deshpande', 'Changed the price of Basmati rice, 5 kg from ₹680 to ₹665', 'products'),
   entry(74, 'Priya Nair', 'Hid Elaichi rusk from shoppers', 'inventory', 'indiranagar'),
   entry(95, 'Farah Ansari', 'Cancelled an order: item out of stock', 'orders', 'koramangala'),
@@ -182,5 +190,6 @@ export const initialActivity: Activity[] = [
 export const initialSettings: PlatformSettings = {
   freeDeliveryFrom: 199, deliveryFee: 25, handlingFee: 5, minimumOrder: 49, packWithin: 5, deliverWithin: 15,
   cashOnDelivery: true, autoPause: false, alertLate: true, alertStock: true, alertRefund: true, dailyEmail: true,
+  replyMoving: 5, replyDelivered: 60, replyOther: 24, refundLimit: 500, commission: 15,
 };
 

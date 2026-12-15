@@ -14,6 +14,7 @@ export * from './Faq';
 export * from './Budget';
 export * from './Cart';
 export * from './Coupon';
+export * from './offers';
 export * from './Location';
 export * from './PinMap';
 export * from './Detail';

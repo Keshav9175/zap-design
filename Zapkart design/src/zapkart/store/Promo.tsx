@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ElementType, type HTMLAttributes } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
-import { prefersStill, useLean } from '../core/motion';
+import { prefersStill } from '../core/motion';
 import { asset, cx } from '../core/utils';
 import type { IconType } from '../core/types';
 import { Button, ButtonLink } from '../primitives/Button';
@@ -34,9 +34,7 @@ export interface HeroCarouselProps extends HTMLAttributes<HTMLElement> {
 
 /** Large banner at the top of Home. Swipe, use the arrows, or pause it. Stays still for reduced motion. */
 export function HeroCarousel({ slides, linkAs, interval = 7, className, ...rest }: HeroCarouselProps) {
-  const root = useRef<HTMLElement>(null);
   const track = useRef<HTMLDivElement>(null);
-  useLean(root);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(() => interval > 0 && !prefersStill());
   const [held, setHeld] = useState(false);
@@ -56,7 +54,6 @@ export function HeroCarousel({ slides, linkAs, interval = 7, className, ...rest 
 
   return (
     <section
-      ref={root}
       className={cx('mn-hero', className)}
       aria-roledescription="carousel"
       aria-label="Highlights"

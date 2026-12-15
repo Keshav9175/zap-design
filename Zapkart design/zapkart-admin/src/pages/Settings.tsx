@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Navigate, NavLink, useParams } from 'react-router';
-import { Bell, Clock3, IndianRupee, KeyRound, ShieldCheck, Upload, UserRound } from 'lucide-react';
+import { Bell, Clock3, Headset, IndianRupee, KeyRound, ShieldCheck, Upload, UserRound } from 'lucide-react';
 import { ConfirmDialog } from '@admin/components/Dialogs';
 import { useUnsavedPage } from '@admin/components/Unsaved';
 import { Avatar, Button, Card, Field, Input, InputGroup, NavGroup, NavItem, PasswordInput, Skeleton, Switch, cx, useToast, type IconType } from '@/zapkart';
@@ -11,7 +11,7 @@ import { accessChanged, RoleList, type AccessDraft } from './Roles';
 import { useAdmin } from '@admin/state/AdminData';
 import { useSession } from '@admin/state/Session';
 
-type SectionId = 'profile' | 'password' | 'fees' | 'orders' | 'alerts' | 'roles';
+type SectionId = 'profile' | 'password' | 'fees' | 'orders' | 'support' | 'alerts' | 'roles';
 interface Section { id: SectionId; label: string; icon: IconType; needs?: Permission; keys?: (keyof PlatformSettings)[] }
 
 /** Everyone has an account. Platform sections are for people who run every store. */
@@ -19,8 +19,9 @@ const groups: { title: string; sections: Section[] }[] = [
   { title: 'Account', sections: [{ id: 'profile', label: 'Profile', icon: UserRound }, { id: 'password', label: 'Password', icon: KeyRound }] },
   {
     title: 'All stores', sections: [
-      { id: 'fees', label: 'Fees', icon: IndianRupee, needs: 'settings.manage', keys: ['deliveryFee', 'freeDeliveryFrom', 'handlingFee', 'minimumOrder'] },
+      { id: 'fees', label: 'Fees', icon: IndianRupee, needs: 'settings.manage', keys: ['deliveryFee', 'freeDeliveryFrom', 'handlingFee', 'minimumOrder', 'commission'] },
       { id: 'orders', label: 'Order rules', icon: Clock3, needs: 'settings.manage', keys: ['packWithin', 'deliverWithin', 'cashOnDelivery', 'autoPause'] },
+      { id: 'support', label: 'Support', icon: Headset, needs: 'settings.manage', keys: ['replyMoving', 'replyDelivered', 'replyOther', 'refundLimit'] },
       { id: 'alerts', label: 'Alerts', icon: Bell, needs: 'settings.manage', keys: ['alertLate', 'alertStock', 'alertRefund', 'dailyEmail'] },
       { id: 'roles', label: 'Roles', icon: ShieldCheck, needs: 'roles.manage' },
     ],
@@ -32,6 +33,7 @@ const all = groups.flatMap((g) => g.sections);
 const questions: Partial<Record<SectionId, { title: string; text: string }>> = {
   fees: { title: 'Change fees in every store?', text: 'Shoppers see the new amounts on their next order.' },
   orders: { title: 'Change order rules in every store?', text: 'All stores follow the new rules right away.' },
+  support: { title: 'Change support rules?', text: 'Reply times change on every open ticket right away.' },
 };
 
 type Me = Pick<Staff, 'name' | 'phone' | 'photo'>;
@@ -70,6 +72,7 @@ export function Settings() {
     phone: person.phone.length === 10 ? undefined : 'Write all 10 digits.',
     freeDeliveryFrom: d.freeDeliveryFrom < d.minimumOrder ? `Must be ₹${d.minimumOrder} or more.` : undefined,
     packWithin: d.packWithin < 1 ? 'Must be at least 1 min.' : undefined,
+    replyMoving: d.replyMoving < 1 ? 'Must be at least 1 min.' : undefined, replyDelivered: d.replyDelivered < 1 ? 'Must be at least 1 min.' : undefined, replyOther: d.replyOther < 1 ? 'Must be at least 1 hour.' : undefined,
     deliverWithin: d.deliverWithin <= d.packWithin ? `Must be more than ${d.packWithin} min.` : undefined,
   };
   const wrong = current.id === 'profile' ? !!(errors.name || errors.phone) : current.id === 'password' ? !pass.now || !pass.next : !!current.keys?.some((k) => errors[k]);
@@ -98,9 +101,9 @@ export function Settings() {
     undo();
   };
 
-  const num = (key: 'deliveryFee' | 'freeDeliveryFrom' | 'handlingFee' | 'minimumOrder' | 'packWithin' | 'deliverWithin', label: string, unit: '₹' | 'min') => (
+  const num = (key: 'deliveryFee' | 'freeDeliveryFrom' | 'handlingFee' | 'minimumOrder' | 'packWithin' | 'deliverWithin' | 'replyMoving' | 'replyDelivered' | 'replyOther' | 'refundLimit' | 'commission', label: string, unit: '₹' | 'min' | 'hours' | '%') => (
     <Field label={label} error={errors[key]}>
-      <InputGroup inputMode="numeric" value={String(d[key])} {...(unit === '₹' ? { before: '₹' } : { after: 'min' })} onChange={(e) => setEdit({ ...edit, [key]: Number(e.target.value.replace(/\D/g, '').slice(0, 5)) })} />
+      <InputGroup inputMode="numeric" value={String(d[key])} {...(unit === '₹' ? { before: '₹' } : { after: unit })} onChange={(e) => setEdit({ ...edit, [key]: Number(e.target.value.replace(/\D/g, '').slice(0, 5)) })} />
     </Field>
   );
   const toggle = (key: 'cashOnDelivery' | 'autoPause' | 'alertLate' | 'alertStock' | 'alertRefund' | 'dailyEmail', label: string) => <Switch label={label} checked={d[key]} onChange={(e) => setEdit({ ...edit, [key]: e.target.checked })} />;
@@ -136,12 +139,20 @@ export function Settings() {
         <Field label="New password" error={passError || undefined}><PasswordInput autoComplete="new-password" value={pass.next} onChange={(e) => { setPass({ ...pass, next: e.target.value }); setPassError(''); }} /></Field>
       </div>
     ),
-    fees: <div className="mn-form-grid">{num('deliveryFee', 'Delivery fee', '₹')}{num('freeDeliveryFrom', 'Free delivery from', '₹')}{num('handlingFee', 'Handling fee', '₹')}{num('minimumOrder', 'Smallest order', '₹')}</div>,
+    fees: <div className="mn-form-grid">{num('deliveryFee', 'Delivery fee', '₹')}{num('freeDeliveryFrom', 'Free delivery from', '₹')}{num('handlingFee', 'Handling fee', '₹')}{num('minimumOrder', 'Smallest order', '₹')}{num('commission', 'Commission from stores', '%')}</div>,
     orders: (
       <>
         <div className="mn-form-grid">{num('packWithin', 'Pack within', 'min')}{num('deliverWithin', 'Late after', 'min')}</div>
         <div className="adm-toggles adm-toggles--after">{toggle('cashOnDelivery', 'Accept cash on delivery')}{toggle('autoPause', 'Make a store inactive when more than 25 orders are waiting')}</div>
       </>
+    ),
+    support: (
+      <div className="adm-stack">
+        <h3 className="adm-sub u-m-0">Reply to shoppers within</h3>
+        <div className="mn-form-grid">{num('replyMoving', 'Order on its way', 'min')}{num('replyDelivered', 'Order delivered', 'min')}{num('replyOther', 'Everything else', 'hours')}</div>
+        <h3 className="adm-sub">Refunds and replacements</h3>
+        <div className="mn-form-grid">{num('refundLimit', 'Needs approval above', '₹')}</div>
+      </div>
     ),
     alerts: <div className="adm-toggles">{toggle('alertLate', 'Tell store managers about late orders')}{toggle('alertStock', 'Tell stock keepers when a product runs out')}{toggle('alertRefund', 'Tell support about refund requests')}{toggle('dailyEmail', 'Email managers a daily summary at 7 am')}</div>,
   };

@@ -41,15 +41,21 @@ export function lineInfo(order: Order, products: CatalogProduct[]) {
   return order.lines.flatMap((l) => {
     const product = products.find((p) => p.id === l.productId);
     const pack = product?.packs.find((k) => k.id === l.packId);
-    return product && pack ? [{ ...l, product, pack, amount: pack.price * l.quantity }] : [];
+    return product && pack ? [{ ...l, product, pack, each: l.price ?? pack.price, amount: (l.price ?? pack.price) * l.quantity }] : [];
   });
 }
 
 export function orderTotal(order: Order, products: CatalogProduct[], settings: PlatformSettings) {
   const items = lineInfo(order, products).reduce((sum, l) => sum + l.amount, 0);
   const delivery = items >= settings.freeDeliveryFrom ? 0 : settings.deliveryFee;
-  return { items, delivery, handling: settings.handlingFee, total: items + delivery + settings.handlingFee };
+  // A replacement is free
+  if (order.replaces) return { items, delivery: 0, handling: 0, coupon: 0, total: 0 };
+  const coupon = order.coupon?.off ?? 0;
+  return { items, delivery, handling: settings.handlingFee, coupon, total: items + delivery + settings.handlingFee - coupon };
 }
+
+/** Placed today and paid for. Older orders and free replacements never count in today's numbers. */
+export const isSaleToday = (o: Order, now: number) => !o.replaces && o.placedAt >= new Date(now).setHours(0, 0, 0, 0);
 
 export const itemCount = (o: Order) => o.lines.reduce((n, l) => n + l.quantity, 0);
 
@@ -95,10 +101,12 @@ export const productStatusInfo: Record<CatalogProduct['status'], { label: string
 };
 
 export const paymentInfo: Record<Order['payment']['state'], { label: string; tone: BadgeProps['tone'] }> = {
-  paid: { label: 'Paid', tone: 'neutral' },
+  paid: { label: 'Paid', tone: 'success' },
   due: { label: 'Collect cash', tone: 'warning' },
   'refund-requested': { label: 'Refund asked', tone: 'danger' },
+  'part-refunded': { label: 'Part refunded', tone: 'outline' },
   refunded: { label: 'Refunded', tone: 'outline' },
+  free: { label: 'Free', tone: 'outline' },
 };
 
 /** "22:30" → "10:30 pm" */

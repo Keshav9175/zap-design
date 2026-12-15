@@ -3,19 +3,13 @@
  * stores and addresses. Brands, people and prices are made up. Photos are AI-generated stand-ins.
  */
 import { Apple, Candy, Coffee, Croissant, Milk, Popcorn, SoapDispenserDroplet, Soup, SprayCan, Wheat } from 'lucide-react';
-import type { BillRules, Category, Coupon, DeliveryLocation, Diet, Fact, Pack, Product, Review, StoreBranch, Tint } from '@/zapkart/store/types';
+import type { BillRules, Category, DeliveryLocation, Diet, Fact, Pack, Product, Review, StoreBranch, Tint } from '@/zapkart/store/types';
 import type { HeroSlide } from '@/zapkart/store/Promo';
 import { discountPercent, isSoldOut, rupees } from '@/zapkart/store/format';
 
 /* -------------------------------------------------------------- Shop rules */
 
 export const billRules: BillRules = { freeDeliveryFrom: 199, deliveryFee: 25, handlingFee: 5 };
-
-export const coupons: Coupon[] = [
-  { code: 'FRESH10', title: '10% off, up to ₹50', minOrder: 99, off: { percent: 10, upTo: 50 } },
-  { code: 'SAVE30', title: '₹30 off', minOrder: 299, off: 30 },
-  { code: 'BIG75', title: '₹75 off', minOrder: 599, off: 75 },
-];
 
 /** Most units of one pack a customer can order at once. */
 export const maxPerItem = 10;

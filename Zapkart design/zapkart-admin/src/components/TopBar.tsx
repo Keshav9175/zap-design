@@ -6,6 +6,8 @@ import { navLabel, visibleNavigation } from '@admin/access/navigation';
 import { statusInfo } from '@admin/data/rules';
 import { useAdmin } from '@admin/state/AdminData';
 import { useSession } from '@admin/state/Session';
+import { problemInfo } from '@admin/data/support';
+import { useMyTickets } from '@admin/state/tickets';
 import { AlertsBell } from './Alerts';
 import { PrototypePanel } from './PrototypePanel';
 import { StorePicker } from './StorePicker';
@@ -13,6 +15,7 @@ import { StorePicker } from './StorePicker';
 /** Everything this person can jump to. Records they may not see never show up. */
 function useSearchItems(): CommandItem[] {
   const { orders, products, customers, staff, stores, partners } = useAdmin();
+  const tickets = useMyTickets();
   const { can, role, shownStores } = useSession();
   const go = useNavigate();
   return useMemo(() => {
@@ -24,12 +27,13 @@ function useSearchItems(): CommandItem[] {
       ...(can('orders.view') ? orders.filter((o) => ids.includes(o.storeId)).map((o): CommandItem => ({
         id: o.id, label: o.id, group: 'Orders', icon: statusInfo[o.status].icon, description: `${customers.find((c) => c.id === o.customerId)?.name}, ${statusInfo[o.status].label.toLowerCase()}`, onSelect: () => go(`/orders/${o.id}`),
       })) : []),
+      ...tickets.map((t): CommandItem => ({ id: t.id, label: t.id, group: 'Support', icon: problemInfo[t.problem].icon, description: `${customers.find((c) => c.id === t.customerId)?.name}, ${problemInfo[t.problem].label.toLowerCase()}`, keywords: t.orderId, onSelect: () => go(`/support/${t.id}`) })),
       ...(can('products.view') ? products.map((p): CommandItem => ({ id: `p-${p.id}`, label: p.name, group: 'Products', description: p.brand, keywords: p.keywords?.join(' '), onSelect: () => go(`/products/${p.id}`) })) : []),
       ...(can('customers.view') ? customers.map((c): CommandItem => ({ id: c.id, label: c.name, group: 'Shoppers', leading: <Avatar name={c.name} size="xs" />, description: c.area, onSelect: () => go(`/shoppers?open=${c.id}`) })) : []),
       ...(can('staff.view') ? staff.filter((s) => role.scope === 'all' || s.storeIds.some((id) => ids.includes(id))).map((s): CommandItem => ({ id: s.id, label: s.name, group: 'Staff', leading: <Avatar name={s.name} size="xs" />, description: s.email, onSelect: () => go(`/staff?open=${s.id}`) })) : []),
       ...(can('stores.view') ? stores.filter((s) => ids.includes(s.id)).map((s): CommandItem => ({ id: `st-${s.id}`, label: s.name, group: 'Stores', description: s.pincodes[0], keywords: can('partners.view') ? owner(s.partnerId) : undefined, onSelect: () => go(`/stores/${s.id}`) })) : []),
     ];
-  }, [orders, products, customers, staff, stores, partners, can, role, shownStores, go]);
+  }, [orders, products, customers, staff, stores, partners, tickets, can, role, shownStores, go]);
 }
 
 export function TopBar() {

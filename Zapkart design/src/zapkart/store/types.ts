@@ -109,13 +109,25 @@ export interface Bill {
 }
 
 export interface Coupon {
+  /** Capital letters and numbers. */
   code: string;
-  /** "10% off, up to ₹50". */
-  title: string;
+  /** Rupees off, a share of the items with a limit, or free delivery. */
+  off: number | { percent: number; upTo: number } | 'delivery';
   /** Item total it starts working from. */
   minOrder: number;
-  /** Rupees off, or a share of the items with a limit. */
-  off: number | { percent: number; upTo: number };
+  startsAt: number;
+  endsAt: number;
+  /** Most orders that can use it, and how many did. */
+  totalUses?: number;
+  used?: number;
+  perShopper?: number;
+  newOnly?: boolean;
+  /** Empty means every store, or every product. */
+  storeIds?: string[];
+  categoryIds?: string[];
+  /** Not in the cart list. It works when the code is typed. */
+  hidden?: boolean;
+  paused?: boolean;
 }
 
 export interface BillRules {

@@ -3,7 +3,7 @@
  * so a role is only a name, a scope and a list.
  */
 import {
-  Warehouse, ChartColumn, Headset, History, LayoutGrid, PackageCheck, ReceiptText, Settings, ShieldCheck, ShoppingBasket, Store, Tags, UserCog, Users,
+  Warehouse, ChartColumn, Headset, History, LayoutGrid, PackageCheck, ReceiptText, TicketPercent, Wallet, Settings, ShieldCheck, ShoppingBasket, Store, Tags, UserCog, Users,
 } from 'lucide-react';
 import type { IconType } from '@/zapkart';
 
@@ -25,7 +25,9 @@ export interface ModuleInfo {
 export const permissionIds = [
   'orders.view', 'orders.pack', 'orders.cancel', 'orders.refund',
   'inventory.view', 'inventory.adjust', 'inventory.hide',
-  'products.view', 'products.edit', 'products.archive', 'categories.edit',
+  'refunds.approve', 'tickets.view', 'tickets.note', 'tickets.reply', 'tickets.assign',
+  'products.view', 'products.edit', 'products.archive', 'categories.edit', 'offers.view', 'offers.edit',
+  'payouts.view', 'payouts.pay',
   'stores.view', 'stores.open', 'stores.edit', 'stores.create',
   'partners.view', 'partners.manage',
   'customers.view', 'customers.contact', 'customers.block',
@@ -41,7 +43,16 @@ export const modules: ModuleInfo[] = [
       { id: 'orders.view', label: 'See orders', description: 'Open the order list and order details.' },
       { id: 'orders.pack', label: 'Accept and pack', description: 'Move an order from new to packed and hand it to a rider.', needs: 'orders.view' },
       { id: 'orders.cancel', label: 'Cancel orders', description: 'Stop an order before it is packed. Stock goes back to the shelf.', needs: 'orders.view' },
-      { id: 'orders.refund', label: 'Refund payments', description: 'Return money for a paid order.', needs: 'orders.view' },
+      { id: 'orders.refund', label: 'Refund and replace', description: 'Return money or send an item again, up to the limit in Settings.', needs: 'orders.view' },
+      { id: 'refunds.approve', label: 'Approve above the limit', description: 'Say yes or no to large refunds and replacements.', needs: 'orders.refund' },
+    ],
+  },
+  {
+    id: 'support', label: 'Support', icon: Headset, permissions: [
+      { id: 'tickets.view', label: 'See tickets', description: 'Problems shoppers told us about.' },
+      { id: 'tickets.note', label: 'Write private notes', description: 'Answer questions from the support team. Shoppers never see notes.', needs: 'tickets.view' },
+      { id: 'tickets.reply', label: 'Reply and solve', description: 'Write to shoppers, ask the store and solve tickets.', needs: 'tickets.note' },
+      { id: 'tickets.assign', label: 'Assign tickets', description: 'Give a ticket to another person.', needs: 'tickets.reply' },
     ],
   },
   {
@@ -57,6 +68,18 @@ export const modules: ModuleInfo[] = [
       { id: 'products.edit', label: 'Add and edit products', description: 'Names, photos, pack sizes and prices.', needs: 'products.view' },
       { id: 'products.archive', label: 'Archive products', description: 'Remove a product from every store.', needs: 'products.edit' },
       { id: 'categories.edit', label: 'Manage categories', description: 'Categories and sub-categories on the website.', needs: 'products.view' },
+    ],
+  },
+  {
+    id: 'offers', label: 'Offers', icon: TicketPercent, permissions: [
+      { id: 'offers.view', label: 'See offers', description: 'Coupon codes, and how often shoppers used them.' },
+      { id: 'offers.edit', label: 'Add and change offers', description: 'Make coupon codes, pause them or end them.', needs: 'offers.view' },
+    ],
+  },
+  {
+    id: 'payouts', label: 'Payouts', icon: Wallet, permissions: [
+      { id: 'payouts.view', label: 'See payouts', description: 'What each owner earns every week. Owners only see their own.' },
+      { id: 'payouts.pay', label: 'Pay owners', description: 'Mark payouts as paid, put them on hold and add adjustments.', needs: 'payouts.view' },
     ],
   },
   {
@@ -122,24 +145,24 @@ export const homeLayouts: { value: HomeLayout; label: string; description: strin
   { value: 'packing', label: 'Packing', description: 'The next order to pack, then the queue', icon: PackageCheck },
   { value: 'stock', label: 'Stock', description: 'What is running out and needs a refill', icon: Warehouse },
   { value: 'catalog', label: 'Products', description: 'Products that need a photo or a fix', icon: Tags },
-  { value: 'support', label: 'Support', description: 'Late orders and refund requests', icon: Headset },
+  { value: 'support', label: 'Support', description: 'Tickets to answer and refund requests', icon: Headset },
 ];
 
 export const defaultRoles: Role[] = [
   { id: 'super-admin', name: 'Super admin', description: 'Runs ZapKart. Sees and changes everything in every store.', scope: 'all', home: 'network', permissions: [...permissionIds], builtIn: true, locked: true },
   {
     id: 'store-owner', name: 'Store owner', description: 'Owns one or more stores. Gets a login when the store is added.', scope: 'store', home: 'store', builtIn: true,
-    permissions: ['orders.view', 'orders.pack', 'orders.cancel', 'inventory.view', 'inventory.adjust', 'inventory.hide', 'stores.view', 'stores.open', 'stores.edit', 'partners.view', 'staff.view', 'staff.manage', 'reports.view', 'reports.export'],
+    permissions: ['orders.view', 'orders.pack', 'orders.cancel', 'inventory.view', 'inventory.adjust', 'inventory.hide', 'tickets.view', 'tickets.note', 'stores.view', 'stores.open', 'stores.edit', 'partners.view', 'staff.view', 'staff.manage', 'payouts.view', 'reports.view', 'reports.export'],
   },
   {
     id: 'store-manager', name: 'Store manager', description: 'Runs one store: its orders, stock and team.', scope: 'store', home: 'store', builtIn: true,
-    permissions: ['orders.view', 'orders.pack', 'orders.cancel', 'inventory.view', 'inventory.adjust', 'inventory.hide', 'stores.view', 'stores.open', 'staff.view', 'staff.manage', 'reports.view'],
+    permissions: ['orders.view', 'orders.pack', 'orders.cancel', 'inventory.view', 'inventory.adjust', 'inventory.hide', 'tickets.view', 'tickets.note', 'stores.view', 'stores.open', 'staff.view', 'staff.manage', 'reports.view'],
   },
   { id: 'packer', name: 'Order packer', description: 'Accepts and packs orders at one store.', scope: 'store', home: 'packing', builtIn: true, permissions: ['orders.view', 'orders.pack'] },
   { id: 'stock-keeper', name: 'Stock keeper', description: 'Receives deliveries and keeps stock counts right.', scope: 'store', home: 'stock', builtIn: true, permissions: ['inventory.view', 'inventory.adjust', 'inventory.hide'] },
-  { id: 'catalog-manager', name: 'Catalog manager', description: 'Looks after products, prices and categories.', scope: 'all', home: 'catalog', builtIn: true, permissions: ['products.view', 'products.edit', 'products.archive', 'categories.edit', 'inventory.view'] },
-  { id: 'support', name: 'Support', description: 'Helps shoppers with late, wrong or cancelled orders.', scope: 'all', home: 'support', builtIn: true, permissions: ['orders.view', 'orders.cancel', 'orders.refund', 'customers.view', 'customers.contact', 'customers.block'] },
-  { id: 'accounts', name: 'Accounts', description: 'Checks sales and refunds. Cannot change orders.', scope: 'all', home: 'network', permissions: ['orders.view', 'stores.view', 'partners.view', 'reports.view', 'reports.export'] },
+  { id: 'catalog-manager', name: 'Catalog manager', description: 'Looks after products, prices, categories and offers.', scope: 'all', home: 'catalog', builtIn: true, permissions: ['products.view', 'products.edit', 'products.archive', 'categories.edit', 'offers.view', 'offers.edit', 'inventory.view'] },
+  { id: 'support', name: 'Support', description: 'Helps shoppers with late, wrong or cancelled orders.', scope: 'all', home: 'support', builtIn: true, permissions: ['orders.view', 'orders.cancel', 'orders.refund', 'tickets.view', 'tickets.note', 'tickets.reply', 'tickets.assign', 'offers.view', 'customers.view', 'customers.contact', 'customers.block'] },
+  { id: 'accounts', name: 'Accounts', description: 'Pays store owners. Sees sales, refunds, offers and tickets.', scope: 'all', home: 'network', permissions: ['orders.view', 'tickets.view', 'offers.view', 'payouts.view', 'payouts.pay', 'stores.view', 'partners.view', 'reports.view', 'reports.export'] },
 ];
 
 /** Turning one permission on or off also moves the ones that depend on it. */

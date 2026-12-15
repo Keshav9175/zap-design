@@ -11,6 +11,7 @@ import { useStoreActions } from '@admin/components/StoreActions';
 import { dayText } from '@admin/components/StoreFields';
 import { addressText } from '@admin/data/address';
 import { clockTime } from '@admin/data/rules';
+import { RateText } from '@admin/components/Payout';
 import { maskAccount } from '@admin/data/storeForm';
 import type { StoreRecord } from '@admin/data/types';
 import { useStoreNumbers, useStoreTotals } from '@admin/state/metrics';
@@ -129,7 +130,7 @@ function StoreView({ store }: { store: StoreRecord }) {
           </Card>
           {owner && (
             <Card as="section" title="Owner" titleAs="h2" actions={can('partners.manage') && <>{owner.status === 'invited' && <Button size="sm" variant="ghost" onClick={() => sendLogin(store)}>Send login again</Button>}<Button size="sm" variant="ghost" onClick={() => ask('owner', store)}>Edit owner</Button></>}>
-              <DescriptionList items={[{ term: 'Business', detail: `${owner.name}, ${owner.kind.toLowerCase()}` }, { term: 'Owner', detail: owner.owner }, { term: 'Login', detail: owner.status === 'invited' ? <Badge tone="primary">Invited</Badge> : <Badge tone="success">Active</Badge> }, { term: 'Email', detail: owner.email }, { term: 'Phone', detail: owner.phone }, { term: 'GST number', detail: owner.gst }, { term: 'PAN', detail: owner.pan }, { term: 'Food licence', detail: `${owner.fssai}, until ${dayText(owner.fssaiTill)}` }, { term: 'Bank account', detail: `${maskAccount(owner.bank.account)}, ${owner.bank.ifsc}` }]} />
+              <DescriptionList items={[{ term: 'Business', detail: `${owner.name}, ${owner.kind.toLowerCase()}` }, { term: 'Owner', detail: owner.owner }, { term: 'Login', detail: owner.status === 'invited' ? <Badge tone="primary">Invited</Badge> : <Badge tone="success">Active</Badge> }, { term: 'Email', detail: owner.email }, { term: 'Phone', detail: owner.phone }, { term: 'GST number', detail: owner.gst }, { term: 'PAN', detail: owner.pan }, { term: 'Food licence', detail: `${owner.fssai}, until ${dayText(owner.fssaiTill)}` }, { term: 'Bank account', detail: owner.bank.ifsc ? `${maskAccount(owner.bank.account)}, ${owner.bank.ifsc}` : <>{maskAccount(owner.bank.account)}, <span className="adm-bad">IFSC missing</span></> }, { term: 'Commission', detail: <RateText partner={owner} /> }]} />
             </Card>
           )}
           </div>

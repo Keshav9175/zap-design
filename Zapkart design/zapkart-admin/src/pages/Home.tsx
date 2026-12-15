@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router';
-import { Boxes, CircleSlash, ClipboardCheck, Clock3, EyeOff, IndianRupee, PackageX, ReceiptText, RotateCcw, TriangleAlert } from 'lucide-react';
+import { Bike, Boxes, CircleSlash, ClipboardCheck, Clock3, EyeOff, Headset, IndianRupee, PackageX, ReceiptText, RotateCcw, TriangleAlert } from 'lucide-react';
 import { Avatar, BarList, Button, ButtonLink, Card, ColumnChart, Delta, List, ListItem, plural, rupees, Stat, StatRow, Table, type StatProps } from '@/zapkart';
 import { AdvanceButton, OrderAge, OrderStatusTag, PaymentTag } from '@admin/components/Order';
 import { Attention } from '@admin/components/Attention';
@@ -7,7 +7,10 @@ import { ProductCell, StockDialog, StockLevel, StockTag, type StockTarget } from
 import { Screen } from '@admin/components/Screen';
 import { DashboardSkeleton, State } from '@admin/components/States';
 import { StoreStatusTag, StoreSwitch } from '@admin/components/Store';
-import { isActive, isLate, itemCount, lineInfo, orderTotal, stockLevel } from '@admin/data/rules';
+import { isActive, isLate, isSaleToday, itemCount, lineInfo, orderTotal, stockLevel } from '@admin/data/rules';
+import { isReplyLate, urgency, waitingFix } from '@admin/data/support';
+import { useMyTickets } from '@admin/state/tickets';
+import { TicketCard } from '@admin/components/Ticket';
 import type { Order } from '@admin/data/types';
 import { change, useStoreTotals } from '@admin/state/metrics';
 import { useAdmin, useNow } from '@admin/state/AdminData';
@@ -68,7 +71,7 @@ function StoresToday() {
   const go = useNavigate();
   const rows = shownStores.filter((s) => s.status !== 'closed').map((store) => {
     const mine = orders.filter((o) => o.storeId === store.id);
-    const good = mine.filter((o) => o.status !== 'cancelled');
+    const good = mine.filter((o) => o.status !== 'cancelled' && isSaleToday(o, now));
     return { store, orders: good.length, sales: good.reduce((n, o) => n + orderTotal(o, products, settings).total, 0), waiting: mine.filter(isActive).length, late: mine.filter((o) => isLate(o, now, settings)).length };
   });
   return (
@@ -88,9 +91,10 @@ function StoresToday() {
 
 function BestSellers() {
   const { products } = useAdmin();
+  const now = useNow();
   const orders = useMyOrders();
   const sold = new Map<string, number>();
-  orders.filter((o) => o.status !== 'cancelled').forEach((o) => o.lines.forEach((l) => sold.set(l.productId, (sold.get(l.productId) ?? 0) + l.quantity)));
+  orders.filter((o) => o.status !== 'cancelled' && isSaleToday(o, now)).forEach((o) => o.lines.forEach((l) => sold.set(l.productId, (sold.get(l.productId) ?? 0) + l.quantity)));
   const top = [...sold].sort((a, b) => b[1] - a[1]).slice(0, 6);
   return (
     <Card as="section" title="Best sellers today" titleAs="h2">
@@ -152,7 +156,8 @@ function PackingHome() {
   const orders = useMyOrders();
   const queue = orders.filter((o) => o.status === 'placed' || o.status === 'accepted').sort((a, b) => a.placedAt - b.placedAt);
   const [next, ...rest] = queue;
-  const packed = orders.filter((o) => o.events.some((e) => e.label === 'Packed' && e.by === user.name)).length;
+  const today = new Date(useNow()).setHours(0, 0, 0, 0);
+  const packed = orders.filter((o) => o.events.some((e) => e.label === 'Packed' && e.by === user.name && e.at >= today)).length;
   return (
     <div className="adm-two">
       {next ? (
@@ -229,14 +234,23 @@ function CatalogHome() {
 
 function SupportHome() {
   const { settings } = useAdmin();
+  const { can } = useSession();
   const now = useNow();
   const orders = useMyOrders();
-  const late = orders.filter((o) => isLate(o, now, settings));
-  const refunds = orders.filter((o) => o.payment.state === 'refund-requested');
+  const tickets = [...useMyTickets()].sort((a, b) => urgency(a, settings) - urgency(b, settings));
+  const fresh = tickets.filter((t) => t.status === 'new');
+  const late = tickets.filter((t) => isReplyLate(t, now, settings));
+  const lateOrders = orders.filter((o) => isLate(o, now, settings));
+  const refunds = orders.filter((o) => o.payment.state === 'refund-requested' || waitingFix(o));
+  const sees = can('tickets.view');
   return (
     <>
-      <StatRow><Stat label="Late orders" icon={Clock3} value={late.length} /><Stat label="Refunds asked" icon={RotateCcw} value={refunds.length} /><Stat label="Cancelled today" icon={CircleSlash} value={orders.filter((o) => o.status === 'cancelled').length} /></StatRow>
-      <div className="adm-two"><OrderRows title="Refunds to check" orders={refunds} payment empty={{ title: 'No refunds waiting', text: 'New requests show up here.' }} /><OrderRows title="Late orders" orders={late} empty={{ title: 'Nothing is late', text: 'Orders past the promised time show up here.' }} /></div>
+      <StatRow>
+        {sees && <><Stat label="New tickets" icon={Headset} value={fresh.length} /><Stat label="Late to reply" icon={Clock3} value={late.length} foot={late.length ? <span className="adm-bad">Answer these first</span> : 'None late'} /></>}
+        <Stat label="Refunds waiting" icon={RotateCcw} value={refunds.length} /><Stat label="Late orders" icon={Bike} value={lateOrders.length} />
+      </StatRow>
+      {sees && <div className="adm-two"><TicketCard title="New tickets" tickets={fresh} empty={{ title: 'No new tickets', text: 'New problems from shoppers show up here.' }} /><TicketCard title="Late to reply" tickets={late} empty={{ title: 'Nobody is waiting too long', text: 'Tickets past the reply time show up here.' }} /></div>}
+      <div className="adm-two"><OrderRows title="Refunds waiting" orders={refunds} payment empty={{ title: 'No refunds waiting', text: 'New requests show up here.' }} /><OrderRows title="Late orders" orders={lateOrders} empty={{ title: 'Nothing is late', text: 'Orders past the promised time show up here.' }} /></div>
     </>
   );
 }

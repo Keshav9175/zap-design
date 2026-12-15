@@ -4,11 +4,12 @@ import { Ban, Lock, Mail, MapPin, Phone, RotateCcw, Send, ShieldCheck, UserPlus,
 import { Alert, Avatar, Badge, Button, Checkbox, DescriptionList, Drawer, Field, Input, List, ListItem, Person, RadioGroup, rupees, Status, useToast } from '@/zapkart';
 import { ConfirmDialog } from '@admin/components/Dialogs';
 import { differs, useUnsavedPanel } from '@admin/components/Unsaved';
-import { OrderStatusTag } from '@admin/components/Order';
+import { OrderStatusTag, ReplacementTag } from '@admin/components/Order';
+import { TicketRows } from '@admin/components/Ticket';
 import { ResourceTable } from '@admin/components/ResourceTable';
 import { Screen } from '@admin/components/Screen';
 import { ago } from '@admin/data/clock';
-import { orderTotal, staffStatusInfo } from '@admin/data/rules';
+import { isSaleToday, orderTotal, staffStatusInfo } from '@admin/data/rules';
 import type { Customer, Staff as StaffMember } from '@admin/data/types';
 import { useAdmin, useNow } from '@admin/state/AdminData';
 import { useSession } from '@admin/state/Session';
@@ -22,7 +23,7 @@ function useOpen() {
 /* --------------------------------------------------------------- Customers */
 
 export function Shoppers() {
-  const { customers, orders, products, settings, setBlocked } = useAdmin();
+  const { customers, orders, products, settings, setBlocked, tickets } = useAdmin();
   const now = useNow();
   const { can, user } = useSession();
   const { toast } = useToast();
@@ -31,9 +32,12 @@ export function Shoppers() {
   const [ask, setAsk] = useState(false);
   const picked = customers.find((c) => c.id === open);
   const mine = (c: Customer) => orders.filter((o) => o.customerId === c.id);
+  // Older orders are already in their past numbers
+  const today = (c: Customer) => mine(c).filter((o) => isSaleToday(o, now));
+  const theirTickets = tickets.filter((t) => t.customerId === picked?.id);
   const contact = can('customers.contact');
-  const spend = (c: Customer) => c.pastSpend + mine(c).filter((o) => o.status !== 'cancelled').reduce((n, o) => n + orderTotal(o, products, settings).total, 0);
-  const count = (c: Customer) => c.pastOrders + mine(c).length;
+  const spend = (c: Customer) => c.pastSpend + today(c).filter((o) => o.status !== 'cancelled').reduce((n, o) => n + orderTotal(o, products, settings).total, 0);
+  const count = (c: Customer) => c.pastOrders + today(c).length;
   return (
     <Screen title="Shoppers" needs="customers.view">
       <ResourceTable
@@ -56,8 +60,9 @@ export function Shoppers() {
             {picked.blocked && <Alert tone="danger" title="Blocked" text="This shopper can’t place orders." />}
             {contact ? <ul className="adm-facts"><li><Phone aria-hidden />{picked.phone}</li><li><Mail aria-hidden />{picked.email}</li><li><MapPin aria-hidden />{picked.address}</li></ul> : <ul className="adm-facts"><li><Lock aria-hidden />Your role can’t see contact details.</li></ul>}
             <DescriptionList items={[{ term: 'Orders', detail: count(picked) }, { term: 'Spent', detail: rupees(spend(picked)) }, { term: 'Joined', detail: picked.joined }]} />
-            <h3 className="adm-sub">Orders today</h3>
-            {mine(picked).length === 0 ? <p className="u-muted">No orders today.</p> : <List className="adm-links" value="" onChange={(id) => go(`/orders/${id}`)}>{mine(picked).map((o) => <ListItem key={o.id} value={o.id} title={o.id} sub={`${rupees(orderTotal(o, products, settings).total)}, ${ago(o.placedAt, now).toLowerCase()}`} meta={<OrderStatusTag status={o.status} />} />)}</List>}
+            {can('tickets.view') && theirTickets.length > 0 && <div><h3 className="adm-sub">Support tickets</h3><TicketRows tickets={theirTickets} showShopper={false} /></div>}
+            <div><h3 className="adm-sub">Recent orders</h3>
+            {mine(picked).length === 0 ? <p className="u-muted">No recent orders.</p> : <List className="adm-links" value="" onChange={(id) => go(`/orders/${id}`)}>{mine(picked).map((o) => <ListItem key={o.id} value={o.id} title={o.id} sub={`${o.replaces ? 'Free' : rupees(orderTotal(o, products, settings).total)}, ${ago(o.placedAt, now).toLowerCase()}`} meta={<>{o.replaces && <ReplacementTag />}<OrderStatusTag status={o.status} /></>} />)}</List>}</div>
           </div>
         )}
       </Drawer>

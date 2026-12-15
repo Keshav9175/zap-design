@@ -2,10 +2,11 @@ import { useState, type ReactNode } from 'react';
 import { BadgeIndianRupee, ChevronDown, Grid2x2, Heart, House, Leaf, MapPin, Plus, Search, ShoppingCart, SlidersHorizontal, Trash2, Zap } from 'lucide-react';
 import { Link, NavLink } from 'react-router';
 import { addresses, bestSellers, detectPlace, searchPlaces, places, billRules, budget, budgetProducts, categories, faqs, findProduct, heroSlides, lowestPrice, offers, popularSearches, products, reviews, storeFor, stores, testimonials } from '@/data/shop';
+import { coupons, TODAY } from '@/data/offers';
 import { ShopProductCard } from '@/layout/ShopProductCard';
 import {
   AccountButton, AccountDialog, AddressForm, Art, Accordion, AccordionGroup, AddToCart, Alert, Avatar, Badge, BestSellerWheel, BillSummary, BottomNav, Breadcrumb, BudgetShelf, Button, ButtonLink, Card, CartButton, CartDrawer, CartItem,
-  CategoryNav, CategoryTile, Checkbox, Chip, ChoiceCard, CloseButton, computeBill, Count, DeliveryTime, DescriptionList, Drawer, EmptyState, Faq, Field, FreeDeliveryProgress,
+  CategoryNav, CategoryTile, Checkbox, Chip, ChoiceCard, CloseButton, computeBill, Count, couponProblem, CouponRow, couponTerms, shownCoupons, DeliveryTime, DescriptionList, Drawer, EmptyState, Faq, Field, FreeDeliveryProgress,
   HeroCarousel, IconBox, Input, LocationButton, LocationPicker, Logo, MenuSelect, MobileCartBar, Modal, OfferCard, OfferGrid, PackSizeSelector, PlaceOption, Price, ProductCard,
   ProductFilters, ProductGallery, ProductGrid, ProductImage, ProductRow, Progress, RadioGroup, Rating, RatingLine, ReviewCard, ReviewSummary, SearchBar, SearchInput,
   SearchSuggestions, SectionHeader, Sheet, Skeleton, Slider, StickyBuyBar, StoreFooter, StoreHeader, StoryBanner, Testimonial, Text, TrustStrip, useToast, VegMark,
@@ -92,6 +93,16 @@ function AddDemo({ start, max, size, label }: { start: number; max: number; size
 }
 
 const line = (id: string, quantity: number, packIndex = 0): CartLine => ({ product: get(id), pack: get(id).packs[packIndex], quantity });
+
+/** The coupon line for a cart of ₹240, with no shopper logged in. */
+function CouponDemo({ start }: { start?: string }) {
+  const [code, setCode] = useState<string | null>(start ?? null);
+  const applied = coupons.find((c) => c.code === code);
+  const categoryName = (id: string) => categories.find((c) => c.id === id)?.name ?? id;
+  const at = { items: [{ categoryId: 'dairy', amount: 240 }], storeId: stores[0].id, deliveryFee: 0, now: TODAY, storeName: (id: string) => stores.find((s) => s.id === id)?.name ?? id, categoryName };
+  const check = (wanted: string) => couponProblem(coupons.find((c) => c.code === wanted), at);
+  return <CouponRow coupons={shownCoupons(coupons, at)} applied={applied} problem={applied && check(applied.code)} check={check} terms={(c) => couponTerms(c, categoryName)} onChange={setCode} />;
+}
 
 const typed: SuggestionGroup[] = [
   { id: 'products', label: 'Products', items: ['milk', 'butter', 'cheese'].map((id) => ({ id, label: get(id).name, meta: `${get(id).packs[0].label} · ₹${get(id).packs[0].price}`, image: get(id).image, icon: categoryOf(get(id)).icon, tint: 'sky' })) },
@@ -357,6 +368,11 @@ export function PreviewPage() {
             <State label="Reached" width={300}><FreeDeliveryProgress itemTotal={248} goal={199} /></State>
             <State label="Bill with delivery fee" width={300}><BillSummary bill={smallBill} deliveryFee={25} /></State>
             <State label="Bill with free delivery" width={300}><BillSummary bill={computeBill([line('atta', 1)], billRules)} deliveryFee={25} /></State>
+          </Demo>
+          <Demo name="CouponRow">
+            <State label="Try FRESH10, or a code that fails" width={400}><CouponDemo /></State>
+            <State label="In use" width={400}><CouponDemo start="FRESH10" /></State>
+            <State label="Stopped working" width={400}><CouponDemo start="SAVE30" /></State>
           </Demo>
           <Demo name="MobileCartBar"><State label="Phones only" width={343}><MobileCartBar inline count={3} total={154} note="₹45 more for free delivery" onOpen={() => undefined} /></State></Demo>
           <Demo name="LocationPicker, PlaceOption, AddressForm">

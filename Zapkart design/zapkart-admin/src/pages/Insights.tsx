@@ -62,7 +62,7 @@ export function Reports() {
   );
 }
 
-const areas = { orders: 'Orders', inventory: 'Inventory', products: 'Products', stores: 'Stores', staff: 'Staff and roles', settings: 'Settings' };
+const areas = { orders: 'Orders', support: 'Support', inventory: 'Inventory', products: 'Products', offers: 'Offers', payouts: 'Payouts', stores: 'Stores', staff: 'Staff and roles', settings: 'Settings' };
 
 export function ActivityLog() {
   const { activity, stores } = useAdmin();

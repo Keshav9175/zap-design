@@ -60,36 +60,6 @@ export function useCountUp(value: number, duration = 320) {
   return shown;
 }
 
-/**
- * Lets the `data-depth` layers inside an element lean a few pixels towards the mouse.
- * Sets --lean-x and --lean-y (−1 to 1); the CSS decides how far each layer moves. Mouse only.
- */
-export function useLean(ref: RefObject<HTMLElement | null>) {
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || prefersStill() || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-    let frame = 0;
-    const set = (x: number, y: number) => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        el.style.setProperty('--lean-x', x.toFixed(3));
-        el.style.setProperty('--lean-y', y.toFixed(3));
-      });
-    };
-    const move = (e: PointerEvent) => {
-      const r = el.getBoundingClientRect();
-      set(((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1);
-    };
-    const leave = () => set(0, 0);
-    el.addEventListener('pointermove', move);
-    el.addEventListener('pointerleave', leave);
-    return () => {
-      cancelAnimationFrame(frame);
-      el.removeEventListener('pointermove', move);
-      el.removeEventListener('pointerleave', leave);
-    };
-  }, [ref]);
-}
 
 /**
  * When items inside a list are added, removed or reordered, the ones that stay glide to their new

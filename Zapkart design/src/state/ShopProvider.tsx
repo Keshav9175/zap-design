@@ -1,6 +1,8 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { billRules, coupons, findProduct, maxPerItem, places, stores } from '@/data/shop';
+import { coupons, TODAY } from '@/data/offers';
+import { billRules, findCategory, findProduct, maxPerItem, places, stores } from '@/data/shop';
 import { computeBill } from '@/zapkart/store/format';
+import { couponProblem, shownCoupons } from '@/zapkart/store/offers';
 import type { CartLine, DeliveryLocation, Pack, Product, StoreBranch } from '@/zapkart/store/types';
 import { ShopContext, type ShopState } from './shop-context';
 
@@ -17,6 +19,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const [store, setStore] = useState<StoreBranch>(stores[0]);
   const [code, setCoupon] = useState<string | null>(null);
   const coupon = coupons.find((c) => c.code === code);
+  const [newShopper, setNewShopper] = useState<boolean>();
   const [cartOpen, setCartOpen] = useState(false);
   const [locationOpen, setLocationOpen] = useState(false);
 
@@ -51,14 +54,27 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     setEntries((prev) => prev.filter((e) => !nextStore.unavailable.includes(e.productId)));
   }, []);
 
+  const checkCoupon = useCallback((wanted: string) => couponProblem(coupons.find((c) => c.code === wanted), {
+    items: lines.map((l) => ({ categoryId: l.product.categoryId, amount: l.pack.price * l.quantity })),
+    storeId: store.id, deliveryFee: computeBill(lines, billRules).delivery, now: TODAY, newShopper,
+    storeName: (id) => stores.find((s) => s.id === id)?.name.replace('ZapKart ', '') ?? id,
+    categoryName: (id) => findCategory(id)?.name ?? id,
+  }), [lines, store, newShopper]);
+  // Checked again after every change, so a coupon that stops working takes nothing off and says why
+  const problem = coupon && checkCoupon(coupon.code);
+
   const state = useMemo<ShopState>(
     () => ({
       location,
       store,
       lines,
-      bill: computeBill(lines, billRules, coupon),
+      bill: computeBill(lines, billRules, problem ? undefined : coupon),
       coupon,
+      couponProblem: problem,
       setCoupon,
+      coupons: shownCoupons(coupons, { now: TODAY, storeId: store.id, newShopper }),
+      checkCoupon,
+      setNewShopper,
       cartOpen,
       locationOpen,
       openCart: () => setCartOpen(true),
@@ -72,7 +88,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       missingAt: (other) => lines.map((l) => l.product).filter((p, i, all) => other.unavailable.includes(p.id) && all.indexOf(p) === i),
       changeLocation,
     }),
-    [location, store, lines, coupon, entries, cartOpen, locationOpen, inStore, setQuantity, changeLocation],
+    [location, store, lines, coupon, problem, newShopper, checkCoupon, entries, cartOpen, locationOpen, inStore, setQuantity, changeLocation],
   );
 
   return <ShopContext.Provider value={state}>{children}</ShopContext.Provider>;

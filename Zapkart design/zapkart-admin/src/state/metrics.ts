@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { MINUTE } from '@admin/data/clock';
-import { deliveryMinutes, isActive, isLate, orderTotal, stockLevel } from '@admin/data/rules';
+import { deliveryMinutes, isActive, isLate, isSaleToday, orderTotal, stockLevel } from '@admin/data/rules';
 import { history } from '@admin/data/seed';
 import { useAdmin, useNow } from './AdminData';
 
@@ -10,7 +10,7 @@ export function useStoreNumbers() {
   const now = useNow();
   return useMemo(() => Object.fromEntries(stores.map((s) => {
     const mine = orders.filter((o) => o.storeId === s.id);
-    const good = mine.filter((o) => o.status !== 'cancelled');
+    const good = mine.filter((o) => o.status !== 'cancelled' && isSaleToday(o, now));
     return [s.id, {
       orders: good.length,
       sales: good.reduce((sum, o) => sum + orderTotal(o, products, settings).total, 0),
@@ -28,7 +28,7 @@ export function useStoreTotals(storeIds: string[]) {
   const key = storeIds.join();
   return useMemo(() => {
     const ids = key.split(',');
-    const mine = orders.filter((o) => ids.includes(o.storeId));
+    const mine = orders.filter((o) => ids.includes(o.storeId) && isSaleToday(o, now));
     const good = mine.filter((o) => o.status !== 'cancelled');
     const times = good.map(deliveryMinutes).filter((m) => m !== undefined);
     const midnight = new Date(now).setHours(0, 0, 0, 0);

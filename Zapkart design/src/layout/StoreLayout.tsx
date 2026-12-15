@@ -24,11 +24,13 @@ export function StoreLayout() {
   // Someone logging in gets their saved addresses. A new account has none yet. Either way, ask where to deliver.
   const enter = (next: AccountUser) => {
     setUser(next);
+    shop.setNewShopper(accountMode === 'signup');
     setSaved(accountMode === 'signup' ? [] : addresses);
     shop.openLocation();
   };
   const logOut = () => {
     setUser(undefined);
+    shop.setNewShopper(undefined);
     setSaved([]);
     // Keep the area, forget the address.
     shop.changeLocation(places.find((p) => p.pincode === location.pincode) ?? places[0], store);

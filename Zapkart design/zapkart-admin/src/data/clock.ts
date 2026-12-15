@@ -24,9 +24,10 @@ export function ago(at: number, now: number): string {
   return `${dayOf(at)}, ${timeOf(at)}`;
 }
 
-/** "4 min", "1 h 12 min". */
+/** "4 min", "1 h 12 min", "19 h". */
 export function duration(mins: number): string {
-  return mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)} h ${mins % 60} min`;
+  const h = Math.floor(mins / 60);
+  return h < 1 ? `${mins} min` : mins % 60 && h < 5 ? `${h} h ${mins % 60} min` : `${h} h`;
 }
 
 /** Same numbers every time for the same seed. */

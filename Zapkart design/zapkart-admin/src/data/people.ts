@@ -14,6 +14,8 @@ export const initialStaff: Staff[] = [
   person('s04', 'Kavya Reddy', 'stock-keeper', ['indiranagar'], { onShift: true }),
   person('s05', 'Rohan Deshpande', 'catalog-manager', []),
   person('s06', 'Meera Iyer', 'support', []),
+  person('sm1', 'Kabir Sethi', 'support', [], { lastSeen: '3 min ago' }),
+  person('sn2', 'Ira Chatterjee', 'support', [], { lastSeen: '1 min ago' }),
   person('s07', 'Neha Kulkarni', 'accounts', [], { lastSeen: 'Yesterday, 6:40 pm' }),
   person('s08', 'Arjun Rao', 'store-manager', ['koramangala', 'hsr'], { onShift: true }),
   person('s09', 'Vikram Shetty', 'store-manager', ['jayanagar'], { onShift: true, lastSeen: '12 min ago' }),

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Drawer, useToast } from '@/zapkart';
+import { Button, Drawer, Field, InputGroup, useToast } from '@/zapkart';
 import { START } from '@admin/data/clock';
 import { bankErrors, businessErrors, paperErrors, storeErrors, type Errors } from '@admin/data/storeForm';
 import type { Partner, StoreRecord } from '@admin/data/types';
@@ -35,7 +35,7 @@ export function StorePanel({ store, onClose }: { store: StoreRecord; onClose: ()
 
 /** The business behind a store. A change here counts for every store it owns. */
 export function OwnerPanel({ owner, onClose }: { owner: Partner; onClose: () => void }) {
-  const { partners, savePartner } = useAdmin();
+  const { partners, savePartner, settings } = useAdmin();
   const { user } = useSession();
   const { toast } = useToast();
   const [d, setD] = useState(owner);
@@ -45,6 +45,7 @@ export function OwnerPanel({ owner, onClose }: { owner: Partner; onClose: () => 
   const change = (next: Partner) => { setD(next); setErrors({}); };
   const save = () => {
     const e = { ...businessErrors(d, partners), ...paperErrors(d, dayKey(new Date(START))), ...bankErrors(d, again) };
+    if (d.commission !== undefined && d.commission > 50) e.commission = 'It can be 50% at most.';
     setErrors(e);
     if (Object.keys(e).length) { showError(); return; }
     savePartner({ ...d, name: d.name.trim(), owner: d.owner.trim() }, user.name);
@@ -55,6 +56,7 @@ export function OwnerPanel({ owner, onClose }: { owner: Partner; onClose: () => 
     <><Drawer open onClose={close} title={`Edit ${owner.name}`} footer={<><Button variant="primary" onClick={save}>Save owner</Button><Button onClick={close}>Cancel</Button></>}>
       <div className="adm-form adm-drawer">
         <BusinessFields value={d} errors={errors} onChange={change} />
+        <div className="mn-form-grid"><Field label="Commission" error={errors.commission}><InputGroup after="%" inputMode="numeric" placeholder={`${settings.commission}, the usual rate`} value={d.commission ?? ''} onChange={(e) => { const n = e.target.value.replace(/\D/g, '').slice(0, 2); change({ ...d, commission: n ? Number(n) : undefined }); }} /></Field></div>
         <h4 className="adm-sub">Documents</h4>
         <PaperFields value={d} errors={errors} onChange={change} />
         <h4 className="adm-sub">Bank account</h4>

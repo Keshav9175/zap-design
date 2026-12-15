@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { Ellipsis } from 'lucide-react';
 import { Button, Dropdown, Menu } from '@/zapkart';
 
-const ROOM = 180;
+const ROOM = 280;
 
 /** "…" menu for a table row. It floats above the table, so a scrolling table never cuts it off. Scrolling closes it. Its clicks never open the row. */
 export function RowMenu({ label, children }: { label: string; children: ReactNode }) {

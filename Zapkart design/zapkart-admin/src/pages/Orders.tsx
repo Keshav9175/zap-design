@@ -1,14 +1,19 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { MapPin, Phone, Rows3, SquareKanban, Store, Lock } from 'lucide-react';
 import { Alert, Avatar, Card, Kanban, KanbanColumn, plural, rupees, SegmentedControl, Tabs } from '@/zapkart';
-import { AdvanceButton, Amounts, OrderAge, OrderCard, OrderProblemButtons, OrderStatusTag, OrderSteps, PaymentTag } from '@admin/components/Order';
+import { AdvanceButton, Amounts, OrderAge, OrderCard, OrderProblemButtons, OrderStatusTag, OrderSteps, PaymentTag, ReplacementTag } from '@admin/components/Order';
+import { OfferCode } from '@admin/components/Offer';
+import { ApprovalAlert, FixRows } from '@admin/components/Refund';
+import { TicketRows } from '@admin/components/Ticket';
 import { ResourceTable, type ResourceColumn } from '@admin/components/ResourceTable';
 import { Screen } from '@admin/components/Screen';
 import { DetailSkeleton, NotFound } from '@admin/components/States';
 import { ProductCell } from '@admin/components/Stock';
-import { timeOf } from '@admin/data/clock';
+import { ago, timeOf } from '@admin/data/clock';
 import { flow, isActive, isLate, itemCount, lineInfo, orderTotal, statusInfo } from '@admin/data/rules';
+import { shopperOf } from '@admin/data/seed';
+import { waitingFix } from '@admin/data/support';
 import type { Order } from '@admin/data/types';
 import { useAdmin, useNow } from '@admin/state/AdminData';
 import { useSession } from '@admin/state/Session';
@@ -33,11 +38,11 @@ export default function Orders() {
   const board = tab === 'active' && view === 'board';
 
   const columns: ResourceColumn<Order>[] = [
-    { key: 'id', header: 'Order', strong: true, sortable: true, render: (o) => <Link to={`/orders/${o.id}`} className="u-num" onClick={(e) => e.stopPropagation()}>{o.id}</Link> },
+    { key: 'id', header: 'Order', strong: true, sortable: true, render: (o) => <><Link to={`/orders/${o.id}`} className="u-num" onClick={(e) => e.stopPropagation()}>{o.id}</Link>{o.replaces && <> <ReplacementTag /></>}</> },
     { key: 'customer', header: 'Shopper', className: 'adm-read', render: (o) => name(o) },
     ...(many ? [{ key: 'store', header: 'Store', sortable: true, sortValue: storeName, render: storeName, hide: 'phone' as const }] : []),
     { key: 'items', header: 'Items', numeric: true, hide: 'tablet', render: itemCount, sortable: true, sortValue: itemCount },
-    { key: 'total', header: 'Total', numeric: true, className: 'adm-key', hide: 'phone', sortable: true, sortValue: (o) => orderTotal(o, products, settings).total, render: (o) => rupees(orderTotal(o, products, settings).total) },
+    { key: 'total', header: 'Total', numeric: true, className: 'adm-key', hide: 'phone', sortable: true, sortValue: (o) => orderTotal(o, products, settings).total, render: (o) => (o.replaces ? 'Free' : rupees(orderTotal(o, products, settings).total)) },
     { key: 'pay', header: 'Payment', hide: 'tablet', render: (o) => <PaymentTag order={o} /> },
     { key: 'status', header: 'Status', render: (o) => <OrderStatusTag status={o.status} /> },
     { key: 'age', header: 'Time', hide: 'phone', sortable: true, sortValue: (o) => -o.placedAt, render: (o) => <OrderAge order={o} /> },
@@ -73,43 +78,47 @@ export default function Orders() {
 
 export function OrderDetail() {
   const { id } = useParams();
-  const { orders, customers, stores, products, settings } = useAdmin();
+  const { findOrder, customers, stores, products, settings, tickets } = useAdmin();
   const now = useNow();
   const { inScope, can, screen } = useSession();
-  const order = orders.find((o) => o.id === id);
+  const order = findOrder(id);
   const back = { to: '/orders', label: 'Orders' };
   // Another store's order looks exactly like an order that does not exist
   if (!order || !inScope(order.storeId) || screen === 'empty') return <Screen title={can('orders.view') ? 'Order not found' : 'Order'} needs="orders.view" back={back}><NotFound what="order" back="/orders" backLabel="See all orders" /></Screen>;
-  const customer = customers.find((c) => c.id === order.customerId);
+  const customer = shopperOf(customers, order.customerId, order.storeId);
   const bill = orderTotal(order, products, settings);
   const store = stores.find((s) => s.id === order.storeId);
   const contact = can('customers.contact') || isActive(order);
+  const about = can('tickets.view') ? tickets.filter((t) => t.orderId === order.id || t.id === order.replaces?.ticketId) : [];
   return (
     <Screen
-      title={order.id} badge={<OrderStatusTag status={order.status} />} needs="orders.view" back={back} skeleton={<DetailSkeleton />}
+      title={order.id} badge={<><OrderStatusTag status={order.status} />{order.replaces && <ReplacementTag />}</>} needs="orders.view" back={back} skeleton={<DetailSkeleton />}
       actions={<><OrderProblemButtons order={order} /><AdvanceButton order={order} variant="primary" /></>}
     >
       <div className="adm-stack">
         {order.status === 'cancelled' && <Alert tone="neutral" title="This order was cancelled" text={order.cancelReason} />}
-        {order.payment.state === 'refund-requested' && <Alert tone="warning" title="The shopper is waiting for a refund" text={can('orders.refund') ? 'Check the items below, then refund.' : 'Support will check it.'} />}
+        <ApprovalAlert order={order} />
+        {order.replaces && <Alert tone="info" title={<>Free replacement for <Link to={`/orders/${order.replaces.orderId}`}>{order.replaces.orderId}</Link></>} text="The shopper pays nothing. It does not count as a sale." />}
+        {order.payment.state === 'refund-requested' && !waitingFix(order) && <Alert tone="warning" title="The shopper is waiting for a refund" text={can('orders.refund') ? 'Check the items below, then refund.' : 'Support will check it.'} />}
         {isLate(order, now, settings) && <Alert tone="danger" title="This order is late" text={`The shopper was promised ${store?.etaMinutes} minutes.${order.rider ? ` ${order.rider} is on the way with it.` : ' Pack it first.'}`} />}
         {order.status !== 'cancelled' && <div className="mn-card"><OrderSteps order={order} /></div>}
         <div className="adm-two">
           <div className="adm-stack">
             <Card as="section" title={plural(itemCount(order), 'item')} titleAs="h2">
               {order.note && <p className="adm-note">{order.note}</p>}
-              <ul className="adm-pick">{lineInfo(order, products).map((l) => <li key={l.productId}><ProductCell product={l.product} meta={`${l.pack.label} · ${rupees(l.pack.price)}`} /><strong className="adm-qty">× {l.quantity}</strong><span className="u-num adm-line-total">{rupees(l.amount)}</span></li>)}</ul>
-              <Amounts rows={[['Items', rupees(bill.items)], ['Delivery', bill.delivery ? rupees(bill.delivery) : 'Free'], ['Handling', rupees(bill.handling)]]} total={['Total', rupees(bill.total)]} />
+              <ul className="adm-pick">{lineInfo(order, products).map((l) => <li key={l.productId}><ProductCell product={l.product} meta={`${l.pack.label} · ${rupees(l.each)}`} /><strong className="adm-qty">× {l.quantity}</strong><span className="u-num adm-line-total">{rupees(l.amount)}</span></li>)}</ul>
+              <Amounts rows={[['Items', rupees(bill.items)], ['Delivery', bill.delivery ? rupees(bill.delivery) : 'Free'], ['Handling', bill.handling ? rupees(bill.handling) : 'Free'], ...(order.coupon && bill.coupon ? [[<>Coupon <OfferCode code={order.coupon.code} /></>, `−${rupees(bill.coupon)}`]] as [ReactNode, string][] : [])]} total={['Total', order.replaces ? 'Free' : rupees(bill.total)]} />
             </Card>
           </div>
           <div className="adm-stack">
             <Card as="section" title="Shopper" titleAs="h2">
-              <div className="adm-person"><Avatar name={customer?.name ?? ''} size="md" /><div><strong>{customer?.name}</strong><span>{plural((customer?.pastOrders ?? 0) + 1, 'order')} so far</span></div></div>
-              {contact ? <ul className="adm-facts"><li><Phone aria-hidden />{customer?.phone}</li><li><MapPin aria-hidden />{customer?.address}</li></ul> : <ul className="adm-facts"><li><Lock aria-hidden />Phone and address are hidden once an order is finished.</li></ul>}
+              <div className="adm-person"><Avatar name={customer.name} size="md" /><div><strong>{customer.name}</strong><span>{plural(customer.pastOrders + 1, 'order')} so far</span></div></div>
+              {contact ? <ul className="adm-facts"><li><Phone aria-hidden />{customer.phone}</li><li><MapPin aria-hidden />{customer.address}</li></ul> : <ul className="adm-facts"><li><Lock aria-hidden />Phone and address are hidden once an order is finished.</li></ul>}
             </Card>
-            <Card as="section" title="Payment" titleAs="h2" actions={<PaymentTag order={order} />}><p className="u-m-0">{order.payment.method}</p></Card>
+            <Card as="section" title="Payment" titleAs="h2" actions={<PaymentTag order={order} />}><p className="u-m-0">{order.replaces ? 'Nothing to pay' : order.payment.method}</p><FixRows order={order} /></Card>
+            {about.length > 0 && <Card as="section" title="Support tickets" titleAs="h2" flush><TicketRows tickets={about} showShopper={false} /></Card>}
             <Card as="section" title="Packed at" titleAs="h2"><ul className="adm-facts adm-facts--top"><li><Store aria-hidden />{store?.name} store</li></ul></Card>
-            <Card as="section" title="History" titleAs="h2"><ol className="adm-history">{[...order.events].reverse().map((e, i) => <li key={i}><strong>{e.label}</strong><span>{e.by}, {timeOf(e.at)}</span></li>)}</ol></Card>
+            <Card as="section" title="History" titleAs="h2"><ol className="adm-history">{[...order.events].reverse().map((e, i) => <li key={i}><strong>{e.label}</strong><span>{e.by}, {order.placedAt < new Date(now).setHours(0, 0, 0, 0) ? ago(e.at, now) : timeOf(e.at)}</span></li>)}</ol></Card>
           </div>
         </div>
       </div>

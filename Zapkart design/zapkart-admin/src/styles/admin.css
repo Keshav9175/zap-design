@@ -165,7 +165,7 @@
   .adm-picker .mn-btn { min-width: 136px; justify-content: flex-end; }
 }
 /* The stock dialog keeps its top edge when it needs one more question */
-.mn-modal:has(.adm-seg-full) { align-self: flex-start; margin-top: max(0px, 50vh - 250px); }
+.mn-modal:has(.mn-seg) { align-self: flex-start; margin-top: max(0px, 50vh - 250px); }
 
 /* Products and stock ------------------------------------------------------- */
 .adm-product { display: inline-flex; align-items: center; gap: 12px; min-width: 0; }
@@ -189,8 +189,12 @@
 .adm-cell.is-low { background: var(--warning-subtle); color: var(--warning-fg); }
 .adm-cell.is-out { background: var(--danger-subtle); color: var(--danger-fg); }
 .adm-cell.is-hidden { color: var(--fg-tertiary); }
-.adm-seg-full { display: flex; }
-.adm-seg-full > * { flex: 1; justify-content: center; }
+/* View switches: share the full width in pop-ups, only as wide as their words in forms */
+.adm-seg-full, .mn-modal .mn-seg { display: flex; }
+.adm-seg-full > *, .mn-modal .mn-seg > * { flex: 1; justify-content: center; }
+.adm-form .mn-field > .mn-seg { align-self: flex-start; }
+/* A one-line pop-up title sits level with its icon */
+.mn-modal-header:has(> .mn-icon-box):not(:has(.mn-modal-desc)) { align-items: center; }
 .adm-packs { display: flex; flex-direction: column; gap: 12px; }
 .adm-pack { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) 32px; gap: 12px; align-items: start; }
 .adm-pack > .mn-btn { margin-top: 26px; }
@@ -479,3 +483,72 @@
 .adm-steps li:not(.is-done, .is-now) strong { color: var(--fg-tertiary); font-weight: var(--fw-regular); }
 .adm-steps li.is-done strong { color: var(--fg-secondary); }
 .adm-steps li[aria-current] strong { color: var(--fg); font-weight: var(--fw-semibold); }
+
+/* ---------------------------------------------------------------- Support */
+.adm-problem { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.adm-problem svg { width: 16px; height: 16px; flex: none; color: var(--fg-secondary); }
+.adm-title-id { color: var(--fg-secondary); font-size: var(--fs-sm); font-weight: var(--fw-regular); }
+.adm-ticket { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.adm-ticket-main, .adm-ticket-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.adm-ticket-side > * { flex: none; }
+.adm-talk { display: flex; flex-direction: column; min-height: 320px; padding: 0; overflow: hidden; }
+.adm-chat { flex: 1 1 auto; min-height: 0; padding: 16px; overflow: hidden auto; overscroll-behavior: contain; }
+.adm-chat:focus-visible { outline: 2px solid var(--border-focus); outline-offset: -2px; }
+.adm-talk-end { margin: 0; padding: 12px 16px; border-top: 1px solid var(--border-subtle); color: var(--fg-secondary); text-align: center; }
+.adm-reply { flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 16px 16px; border-top: 1px solid var(--border-subtle); }
+.adm-reply .mn-composer { width: 100%; }
+.adm-reply .mn-composer textarea { min-height: 60px; }
+.adm-reply.is-note .mn-composer { background: var(--tint-butter); }
+.adm-reply.is-note .mn-composer textarea { background: transparent; }
+.adm-reply-tools { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.adm-reply-tools.is-off { visibility: hidden; }
+.adm-assigned { display: inline-flex; align-items: center; gap: 8px; }
+.adm-affected .is-hit { margin-inline: -8px; padding-inline: 8px; border-radius: var(--r-md); background: var(--warning-subtle); border-bottom-color: transparent; }
+.adm-affected .is-hit .adm-product-text span { color: var(--warning-fg); }
+.adm-fixes { list-style: none; margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 10px; }
+.adm-fixes li { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.adm-fixes li > span:first-child { display: flex; flex-direction: column; min-width: 0; }
+.adm-fixes strong { font-weight: var(--fw-medium); }
+.adm-fixes li > span:first-child > span { color: var(--fg-secondary); }
+.mn-card-body > .adm-note + .adm-pick { margin-top: 12px; }
+.adm-line-picker { width: 100%; }
+.adm-line-picker li, .adm-line-picker li:first-child { min-height: 60px; padding: 8px 0; }
+.adm-give .adm-stack > .adm-amounts { margin: -4px 0 0; }
+.adm-line-picker .is-off .mn-product-image { opacity: .5; }
+.adm-line-hit { flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.adm-line-hit:disabled { cursor: default; }
+.adm-line-picker .mn-stepper-input { flex: none; }
+.adm-choices { display: grid; gap: 8px; width: 100%; }
+.adm-choices--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .adm-ticket { grid-template-columns: minmax(0, 1fr); } .adm-chat { max-height: 60vh; } }
+@media (max-width: 560px) { .adm-choices--two { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 1101px) and (min-height: 560px) {
+  .adm-page:has(> .adm-ticket) { display: flex; flex-direction: column; height: 100%; padding-bottom: 16px; }
+  .adm-page:has(> .adm-ticket) > * { flex: none; }
+  .adm-page > .adm-ticket { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+  .adm-ticket-main, .adm-ticket-side { min-height: 0; }
+  .adm-talk { flex: 1 1 auto; min-height: 0; }
+  .adm-ticket-side { overflow: hidden auto; overscroll-behavior: contain; scrollbar-gutter: stable; margin-right: calc(-1 * var(--scrollbar, 0px)); }
+}
+
+/* ------------------------------------------------------ Offers and payouts */
+.adm-paged-foot { display: flex; align-items: center; min-height: 48px; padding: 8px 16px; border-top: 1px solid var(--border-subtle); }
+.adm-paged-foot > * { flex: 1; }
+.adm-kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.adm-checks:not(:first-child) { margin-top: 12px; }
+.adm-two > .adm-offer-side { position: sticky; top: 24px; height: auto; }
+.adm-offer-preview .mn-caption { display: block; margin-bottom: 8px; }
+.adm-offer-preview .mn-coupon-list { margin: 0; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--r-md); }
+.adm-total { align-self: center; color: var(--fg-secondary); white-space: nowrap; }
+.adm-total strong { margin-left: 6px; color: var(--fg); font-weight: var(--fw-semibold); }
+.adm-adjust { display: inline-flex; align-items: center; gap: 4px; min-height: 20px; }
+.adm-adjust .mn-btn { margin: -4px 0; }
+.adm-stack > .adm-amounts, .mn-card-body > .adm-amounts:first-child { margin-top: 0; }
+.adm-sum-note { margin: 12px 0 0; color: var(--fg-secondary); }
+.adm-card-tabs { padding: 4px 16px 0; border-bottom: 1px solid var(--border); }
+.adm-card-tabs .mn-tabs { border: 0; }
+@media (max-width: 1100px) { .adm-two > .adm-offer-side { position: static; } }
+@media (max-width: 560px) {
+  .adm-kinds { grid-template-columns: minmax(0, 1fr); }
+  .mn-table th:first-child[style*="%"] { width: 36% !important; }
+}

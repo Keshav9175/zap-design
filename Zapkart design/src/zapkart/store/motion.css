@@ -30,10 +30,7 @@
 @keyframes mn-wind { to { stroke-dashoffset: 32; } }
 
 /* 3 Hero ------------------------------------------------------------------ */
-/* Photos follow the mouse by a few pixels; the active dot fills up until the next slide. */
-@media (min-width: 768px) { .mn-hero-photo { scale: 1.04; transition: translate 400ms var(--ease-out); translate: calc(var(--lean-x, 0) * -8px) calc(var(--lean-y, 0) * -4px); } }
-.mn-hero-cutouts img { transition: translate 400ms var(--ease-out); translate: calc(var(--lean-x, 0) * -8px) calc(var(--lean-y, 0) * -5px); }
-.mn-hero-cutouts img:nth-child(2) { translate: calc(var(--lean-x, 0) * -16px) calc(var(--lean-y, 0) * -9px); }
+/* The active dot fills up until the next slide. */
 .mn-hero-dots .is-active { position: relative; width: 28px; overflow: hidden; background: rgb(17 17 17 / 0.28); }
 .mn-hero-dots .is-active::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--neutral-900); transform-origin: left; }
 .mn-hero-dots.is-running .is-active::after { animation: mn-fill var(--_time) linear; }

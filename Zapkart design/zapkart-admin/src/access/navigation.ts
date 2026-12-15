@@ -1,8 +1,8 @@
-import { Warehouse, ChartColumn, House, History, LayoutList, ReceiptText, Settings, ShoppingBasket, Store, UserCog, Users } from 'lucide-react';
+import { Warehouse, ChartColumn, Headset, House, History, LayoutList, ReceiptText, Settings, ShoppingBasket, Store, TicketPercent, UserCog, Users, Wallet } from 'lucide-react';
 import type { IconType } from '@/zapkart';
 import type { Permission, Scope } from './permissions';
 
-export type NavCount = 'orders' | 'stock';
+export type NavCount = 'orders' | 'stock' | 'tickets';
 
 export interface NavEntry {
   to: string;
@@ -28,12 +28,14 @@ export const navigation: NavSection[] = [
     id: 'operations', title: 'Operations', items: [
       { to: '/orders', label: 'Orders', icon: ReceiptText, needs: 'orders.view', count: 'orders' },
       { to: '/inventory', label: 'Inventory', icon: Warehouse, needs: 'inventory.view', count: 'stock' },
+      { to: '/support', label: 'Support', icon: Headset, needs: 'tickets.view', count: 'tickets' },
     ],
   },
   {
     id: 'catalog', title: 'Catalog', items: [
       { to: '/products', label: 'Products', icon: ShoppingBasket, needs: 'products.view' },
       { to: '/categories', label: 'Categories', icon: LayoutList, needs: 'categories.edit' },
+      { to: '/offers', label: 'Offers', icon: TicketPercent, needs: 'offers.view' },
     ],
   },
   {
@@ -44,7 +46,8 @@ export const navigation: NavSection[] = [
     ],
   },
   {
-    id: 'insights', title: 'Insights', items: [
+    id: 'insights', title: 'Money and reports', items: [
+      { to: '/payouts', label: 'Payouts', storeLabel: 'My payouts', icon: Wallet, needs: 'payouts.view' },
       { to: '/reports', label: 'Reports', icon: ChartColumn, needs: 'reports.view' },
       { to: '/activity', label: 'Activity log', icon: History, needs: 'activity.view' },
     ],

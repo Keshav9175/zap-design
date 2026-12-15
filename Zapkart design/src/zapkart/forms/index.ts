@@ -15,3 +15,4 @@ export * from './TimePicker';
 export * from './TagInput';
 export * from './Upload';
 export * from './Specialized';
+export * from './PhotoPicker';

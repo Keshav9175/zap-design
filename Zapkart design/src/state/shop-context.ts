@@ -6,9 +6,17 @@ export interface ShopState {
   store: StoreBranch;
   lines: CartLine[];
   bill: Bill;
+  /** The chosen coupon. It takes nothing off while there is a problem with it. */
   coupon?: Coupon;
+  couponProblem?: string;
   /** null takes the coupon off. */
   setCoupon: (code: string | null) => void;
+  /** Coupons for the list in the cart. */
+  coupons: Coupon[];
+  /** Why a code can't be used, or nothing when it works. */
+  checkCoupon: (code: string) => string | undefined;
+  /** true after signing up, false after logging in, undefined for a guest. Decides who gets new shopper coupons. */
+  setNewShopper: (isNew: boolean | undefined) => void;
   cartOpen: boolean;
   locationOpen: boolean;
   openCart: () => void;

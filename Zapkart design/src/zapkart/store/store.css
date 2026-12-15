@@ -376,9 +376,9 @@
 .mn-freeship b { font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; }
 .mn-freeship .mn-progress { flex: 1; min-width: 48px; margin-left: 8px; background: color-mix(in srgb, var(--brand-500) 22%, var(--bg-surface)); }
 
-.mn-coupon { flex: none; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 6px 0 12px; border: 1px solid var(--border); border-radius: var(--r-md); font-size: var(--fs-sm); line-height: 1.25rem; }
+.mn-coupon { flex: none; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 6px 0 12px; border: 1px solid var(--border); border-radius: var(--r-md); font-size: var(--fs-sm); line-height: 1.25rem; }
 .mn-coupon > svg { flex: none; width: 16px; height: 16px; color: var(--primary); }
-.mn-coupon > span { flex: 1; min-width: 0; } .mn-coupon b, .mn-coupon-list b { font-weight: var(--fw-semibold); }
+.mn-coupon > span { flex: 1; min-width: 0; padding: 4px 0; } .mn-coupon.is-off { background: var(--warning-subtle); border-color: transparent; } .mn-coupon.is-off > svg { color: var(--warning-fg); } .mn-coupon b, .mn-coupon-list b { font-weight: var(--fw-semibold); }
 .mn-coupon > button:only-of-type:not(.mn-btn) { flex: 1; display: flex; align-items: center; justify-content: space-between; align-self: stretch; padding: 0 6px 0 0; border: 0; background: none; color: var(--fg); font: inherit; font-weight: var(--fw-medium); text-align: left; cursor: pointer; }
 .mn-coupon > button:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; border-radius: var(--r-sm); }
 .mn-coupon > button > svg { width: 16px; height: 16px; color: var(--fg-tertiary); }
