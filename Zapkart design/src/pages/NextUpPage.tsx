@@ -8,7 +8,6 @@ export function NextUpPage() {
       <EmptyState
         art={<Art name="coming-soon" />}
         title="This screen comes next"
-        text="Category and search pages are designed next."
         actions={<ButtonLink as={Link} to="/" variant="primary" size="lg">Back to home</ButtonLink>}
       />
     </div>

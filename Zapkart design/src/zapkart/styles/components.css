@@ -655,6 +655,8 @@ svg.lucide, .mn-icon { width: 16px; height: 16px; flex: none; stroke-width: 1.85
 .mn-modal--sm { width: min(400px, 100%); }
 .mn-modal--lg { width: min(760px, 100%); }
 .mn-modal-header { display: flex; align-items: flex-start; gap: 12px; padding: 18px 20px 0; }
+/* A one-line title sits level with its icon */
+.mn-modal-header:has(> .mn-icon-box):not(:has(.mn-modal-desc)) { align-items: center; }
 .mn-modal-title { font-size: var(--fs-h5); line-height: 1.5rem; font-weight: var(--fw-semibold); margin: 0; letter-spacing: var(--tracking-snug); }
 .mn-modal-desc { color: var(--fg-secondary); font-size: var(--fs-sm); line-height: 1.25rem; margin: 4px 0 0; }
 .mn-modal-body { padding: 16px 20px; overflow: auto; }

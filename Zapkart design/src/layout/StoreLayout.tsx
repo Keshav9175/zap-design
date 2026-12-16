@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router';
-import { addresses, categories, detectPlace, places, searchPlaces, storeFor } from '@/data/shop';
+import { useEffect } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
+import { categories } from '@/data/shop';
+import { useAccount } from '@/state/account-context';
 import { useShop } from '@/state/shop-context';
-import { AccountButton, AccountDialog, CartButton, CategoryNav, LocationButton, LocationPicker, MobileCartBar, plural, rupees, StoreFooter, StoreHeader, type AccountMode, type AccountUser, type DeliveryLocation } from '@/zapkart';
-import { ShopCart } from './ShopCart';
+import { AccountButton, CartButton, CategoryNav, LocationButton, MobileCartBar, plural, rupees, StoreFooter, StoreHeader } from '@/zapkart';
+import { menuLinks } from './account-links';
+import { ShopDialogs } from './ShopDialogs';
 import { ShopSearch } from './ShopSearch';
 
 const footerColumns = [
@@ -17,24 +19,9 @@ export function StoreLayout() {
   const shop = useShop();
   const { pathname } = useLocation();
   const { bill, store, location } = shop;
-  const [accountMode, setAccountMode] = useState<AccountMode>();
-  const [user, setUser] = useState<AccountUser>();
-  const [saved, setSaved] = useState<DeliveryLocation[]>([]);
-
-  // Someone logging in gets their saved addresses. A new account has none yet. Either way, ask where to deliver.
-  const enter = (next: AccountUser) => {
-    setUser(next);
-    shop.setNewShopper(accountMode === 'signup');
-    setSaved(accountMode === 'signup' ? [] : addresses);
-    shop.openLocation();
-  };
-  const logOut = () => {
-    setUser(undefined);
-    shop.setNewShopper(undefined);
-    setSaved([]);
-    // Keep the area, forget the address.
-    shop.changeLocation(places.find((p) => p.pincode === location.pincode) ?? places[0], store);
-  };
+  const { account, setMode, logOut } = useAccount();
+  const navigate = useNavigate();
+  const user = account?.user;
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -55,7 +42,7 @@ export function StoreLayout() {
           />
         }
         search={<ShopSearch />}
-        account={<AccountButton user={user} onLogIn={() => setAccountMode('login')} onLogOut={logOut} />}
+        account={<AccountButton user={user} links={menuLinks(account)} onOpen={navigate} onLogIn={() => setMode('login')} onLogOut={logOut} />}
         cart={<CartButton count={bill.count} total={bill.itemTotal} onClick={shop.openCart} />}
         nav={<CategoryNav categories={categories} linkAs={NavLink} hrefFor={(c) => `/category/${c.id}`} />}
       />
@@ -77,22 +64,7 @@ export function StoreLayout() {
         note={bill.toFreeDelivery > 0 ? `${rupees(bill.toFreeDelivery)} more for free delivery` : 'You have free delivery'}
         onOpen={shop.openCart}
       />
-      <ShopCart />
-      <AccountDialog mode={accountMode} onModeChange={setAccountMode} onClose={() => setAccountMode(undefined)} onDone={enter} />
-      <LocationPicker
-        open={shop.locationOpen}
-        onClose={shop.closeLocation}
-        addresses={saved}
-        search={searchPlaces}
-        detect={detectPlace}
-        current={location}
-        storeFor={storeFor}
-        missingAt={shop.missingAt}
-        onChange={shop.changeLocation}
-        onSave={user ? (address) => setSaved((prev) => [...prev, address]) : undefined}
-        person={user}
-        onLogIn={user ? undefined : () => setAccountMode('login')}
-      />
+      <ShopDialogs />
     </div>
   );
 }

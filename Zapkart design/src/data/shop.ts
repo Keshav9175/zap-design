@@ -14,6 +14,9 @@ export const billRules: BillRules = { freeDeliveryFrom: 199, deliveryFee: 25, ha
 /** Most units of one pack a customer can order at once. */
 export const maxPerItem = 10;
 
+/** Smallest order in rupees, before delivery and handling. */
+export const minOrder = 49;
+
 /* -------------------------------------------------------------- Categories */
 
 const photo = (name: string) => `images/products/${name}.webp`;
@@ -259,10 +262,11 @@ export const stores: StoreBranch[] = [
 
 export const storeFor = (pincode: string) => stores.find((s) => s.pincodes.includes(pincode));
 
+/** Saved addresses of the sample shopper. Home is the same as in the admin dashboard. */
 export const addresses: DeliveryLocation[] = [
-  { id: 'home', label: 'Home', line: 'B-204, Lakeview Residency, 12th Main, Indiranagar', pincode: '560038' },
-  { id: 'work', label: 'Work', line: '4th floor, Orchid Business Park, 80 Feet Road, Koramangala', pincode: '560034' },
-  { id: 'parents', label: 'Parents', line: '17, Rose Garden Layout, Whitefield', pincode: '560066' },
+  { id: 'home', label: 'Home', line: '18, 4th Cross, HAL 2nd Stage', pincode: '560008', receiver: 'Sneha Patil', phone: '9036246914', details: { kind: 'Home', house: '18', floor: '', building: '', landmark: '', street: '4th Cross' } },
+  { id: 'work', label: 'Work', line: '402, floor 4, Orchid Business Park, 80 Feet Road, Koramangala', pincode: '560034', receiver: 'Sneha Patil', phone: '9036246914', details: { kind: 'Work', house: '402', floor: '4', building: 'Orchid Business Park', landmark: '', street: '80 Feet Road' } },
+  { id: 'parents', label: 'Parents', line: '17, Rose Garden Layout, 2nd Cross, Whitefield', pincode: '560066', receiver: 'Vandana Patil', phone: '9845012345', details: { kind: 'Other', house: '17', floor: '', building: 'Rose Garden Layout', landmark: '', street: '2nd Cross' } },
 ];
 
 /** Areas people can search for. The first is where a new visitor starts. */

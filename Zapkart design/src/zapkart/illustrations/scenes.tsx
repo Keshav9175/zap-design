@@ -1,7 +1,7 @@
 /** Drawings for empty moments: nothing in the cart, no results, no orders yet. Use them through <Art name="…" />. */
 import { circle, dark, deep, clay, green, ink, iso, leaf, line, LINE, mint, n, paper, rect, stone, sun, type V2, type V3 } from './iso';
-import { BaggedOrder, Carton, Leaves, Pin, Pinned, Rack, Scooter, Store, Tree } from './parts';
-import { Box, Face, Flat, Lathe, Move, OpenBox, Solid, Tube } from './solids';
+import { BaggedOrder, Carrot, Carton, Leaves, Pin, Pinned, Rack, Scooter, Store, Tree } from './parts';
+import { Ball, Box, Face, Flat, Lathe, Move, OpenBox, Solid, Tube } from './solids';
 
 const lay = (points: readonly V2[], z: number) => points.map(([x, y]): V3 => [x, y, z]);
 /** Line through 3D points, for roads and belts. */
@@ -16,6 +16,7 @@ function Bars({ w }: { w: number }) {
   return <path d={`M0 15H${w}M0 30H${w}${upright}`} fill="none" {...line} strokeWidth={0.8} />;
 }
 
+/** Groceries hop out of the cart one by one and fall back in. At rest they hide behind its front walls. */
 export function EmptyCartScene() {
   return (
     <>
@@ -23,12 +24,17 @@ export function EmptyCartScene() {
       <CartWheel x={14} y={4} /><CartWheel x={86} y={4} />
       <Box at={[6, 4, 14]} size={[88, 52, 3]} left={green} right={deep} top={leaf} />
       <CartWheel x={14} y={52} /><CartWheel x={86} y={52} />
+      <g className="mn-art-cart">
       <Tube points={[[10, 56, 18], [4, 58, 36]]} r={1} fill={ink} line={0} /><Tube points={[[92, 56, 18], [96, 58, 36]]} r={1} fill={ink} line={0} />
       <Tube points={[[2, 6, 80], [-14, 6, 98]]} r={1.2} fill={ink} line={0} />
-      <OpenBox at={[0, 0, 34]} size={[100, 60, 46]} left={paper} right={paper} inside={stone} insideShade={leaf} />
+      <OpenBox at={[0, 0, 34]} size={[100, 60, 46]} left={paper} right={paper} inside={stone} insideShade={leaf}>
+        <g className="mn-art-hop"><Carton at={[30, 18, 34]} /></g>
+        <g className="mn-art-hop"><Carrot at={[60, 24, 62]} turn={10} /></g>
+        <g className="mn-art-hop"><Ball at={[54, 36, 50]} r={13} fill={sun} /><Leaves at={[54, 36, 64]} scale={0.34} /></g>
+      </OpenBox>
       <Face plane="left" at={[0, 60, 80]}><Bars w={100} /></Face><Face plane="right" at={[100, 60, 80]}><Bars w={60} /></Face>
       <Tube points={[[2, 54, 80], [-14, 54, 98]]} r={1.2} fill={ink} line={0} /><Tube points={[[-14, 2, 98], [-14, 58, 98]]} r={3} fill={green} />
-      <g className="mn-art-bob"><Leaves at={[56, 26, 124]} scale={0.9} /></g>
+      </g>
     </>
   );
 }

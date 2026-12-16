@@ -85,6 +85,18 @@ export interface DeliveryLocation {
   /** Who takes the order at the door. */
   receiver?: string;
   phone?: string;
+  /** What was typed for a saved address, so it can be edited. */
+  details?: AddressDetails;
+}
+
+export interface AddressDetails {
+  kind: 'Home' | 'Work' | 'Other';
+  house: string;
+  floor: string;
+  building: string;
+  landmark: string;
+  /** Street under the map pin. */
+  street: string;
 }
 
 export interface CartLine {

@@ -18,3 +18,5 @@
 .mn-tour-card p { margin: 0; font-size: var(--fs-sm); line-height: 1.25rem; color: var(--fg-secondary); }
 .mn-tour-count { font-size: var(--fs-xs); line-height: 1rem; color: var(--fg-tertiary); }
 .mn-tour-foot { display: flex; align-items: center; gap: 6px; margin-top: 10px; }
+/* Wide content never pushes a dialog off a small screen */
+.mn-overlay { grid-template-columns: minmax(0, 1fr); }

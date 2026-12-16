@@ -1,16 +1,20 @@
 import { useState, type ReactNode } from 'react';
 import { BadgeIndianRupee, ChevronDown, Grid2x2, Heart, House, Leaf, MapPin, Plus, Search, ShoppingCart, SlidersHorizontal, Trash2, Zap } from 'lucide-react';
 import { Link, NavLink } from 'react-router';
+import { sampleAccount } from '@/data/account';
+import { accountLinks, menuLinks } from '@/layout/account-links';
 import { addresses, bestSellers, detectPlace, searchPlaces, places, billRules, budget, budgetProducts, categories, faqs, findProduct, heroSlides, lowestPrice, offers, popularSearches, products, reviews, storeFor, stores, testimonials } from '@/data/shop';
 import { coupons, TODAY } from '@/data/offers';
 import { ShopProductCard } from '@/layout/ShopProductCard';
 import {
-  AccountButton, AccountDialog, AddressForm, Art, Accordion, AccordionGroup, AddToCart, Alert, Avatar, Badge, BestSellerWheel, BillSummary, BottomNav, Breadcrumb, BudgetShelf, Button, ButtonLink, Card, CartButton, CartDrawer, CartItem,
+  AccountButton, AccountDialog, AccountLayout, AccountLinkList, AccountPage, AddressForm, AddressRow, CodeForm, ConfirmDialog, NameFields, SettingRow, Switch, Art, Accordion, AccordionGroup, AddToCart, Alert, Avatar, Badge, BestSellerWheel, BillSummary, BottomNav, Breadcrumb, BudgetShelf, Button, ButtonLink, Card, CartButton, CartDrawer, CartItem,
   CategoryNav, CategoryTile, Checkbox, Chip, ChoiceCard, CloseButton, computeBill, Count, couponProblem, CouponRow, couponTerms, shownCoupons, DeliveryTime, DescriptionList, Drawer, EmptyState, Faq, Field, FreeDeliveryProgress,
   HeroCarousel, IconBox, Input, LocationButton, LocationPicker, Logo, MenuSelect, MobileCartBar, Modal, OfferCard, OfferGrid, PackSizeSelector, PlaceOption, Price, ProductCard,
   ProductFilters, ProductGallery, ProductGrid, ProductImage, ProductRow, Progress, RadioGroup, Rating, RatingLine, ReviewCard, ReviewSummary, SearchBar, SearchInput,
   SearchSuggestions, SectionHeader, Sheet, Skeleton, Slider, StickyBuyBar, StoreFooter, StoreHeader, StoryBanner, Testimonial, Text, TrustStrip, useToast, VegMark,
   type AccountMode, type ArtName, type CartLine, type FilterValue, type Pack, type Product, type SuggestionGroup, type Tint,
+  FixRow, OrderRow, OrderSteps, RequestRow, RowsLoading,
+  CheckoutFact, CheckoutHeader, CheckoutItem, PaymentWays, PlacedMark, type PaymentWay,
 } from '@/zapkart';
 
 const emptyStates: { art: ArtName; title: string; text: string; action: string }[] = [
@@ -43,7 +47,7 @@ function WheelDemo() {
   );
 }
 
-const groups = ['Foundations', 'Empty states', 'Actions', 'Form controls', 'Navigation', 'Feedback', 'Overlays', 'Header and search', 'Product', 'Home', 'Cart and location', 'Product page', 'Footer'] as const;
+const groups = ['Foundations', 'Empty states', 'Actions', 'Form controls', 'Navigation', 'Feedback', 'Overlays', 'Header and search', 'Product', 'Home', 'Cart and location', 'Account', 'Product page', 'Footer'] as const;
 type GroupName = (typeof groups)[number];
 const slug = (name: string) => name.toLowerCase().replace(/\s+/g, '-');
 
@@ -78,6 +82,8 @@ function State({ label, wide, width, children }: { label: string; wide?: boolean
 const get = (id: string) => findProduct(id) ?? products[0];
 const categoryOf = (p: Product) => categories.find((c) => c.id === p.categoryId) ?? categories[0];
 
+const orderPhotos = (n: number) => ['tea', 'onion', 'cheese', 'curd', 'eggs', 'bread'].slice(0, n).map((id) => ({ name: get(id).name, src: get(id).image, tint: categoryOf(get(id)).tint, icon: categoryOf(get(id)).icon }));
+
 /** ProductCard with its own quantity, so every state can sit side by side. */
 function CardDemo({ id, start = 0, pack }: { id: string; start?: number; pack?: Partial<Pack> }) {
   const product = get(id);
@@ -90,6 +96,11 @@ function CardDemo({ id, start = 0, pack }: { id: string; start?: number; pack?: 
 function AddDemo({ start, max, size, label }: { start: number; max: number; size?: 'md' | 'lg'; label?: string }) {
   const [quantity, setQuantity] = useState(start);
   return <AddToCart name="Toned milk" quantity={quantity} max={max} onChange={setQuantity} size={size} label={label} />;
+}
+
+function PayDemo({ cashOff }: { cashOff?: string }) {
+  const [way, setWay] = useState<PaymentWay>('upi');
+  return <PaymentWays value={way} onChange={setWay} cashOff={cashOff} />;
 }
 
 const line = (id: string, quantity: number, packIndex = 0): CartLine => ({ product: get(id), pack: get(id).packs[packIndex], quantity });
@@ -129,6 +140,8 @@ export function PreviewPage() {
   const [pack, setPack] = useState(get('milk').packs[0].id);
   const [sort, setSort] = useState('popular');
   const [filters, setFilters] = useState<FilterValue>({ ...emptyFilters, brands: ['Morningfold'], onOffer: true });
+  const [confirm, setConfirm] = useState(false);
+  const [names, setNames] = useState({ first: 'Ananya', last: 'R2D2' });
   const [tab, setTab] = useState('home');
   const [quantities, setQuantities] = useState([2, 1, 4]);
 
@@ -289,7 +302,7 @@ export function PreviewPage() {
           </Demo>
           <Demo name="AccountButton, AccountDialog">
             <State label="Logged out (opens the dialog)"><AccountButton onLogIn={() => setAccountMode('login')} onLogOut={() => undefined} /></State>
-            <State label="Logged in"><AccountButton user={{ name: 'Ananya Rao', phone: '9876543210' }} onLogIn={() => setAccountMode('login')} onLogOut={() => undefined} /></State>
+            <State label="Logged in"><AccountButton user={{ firstName: 'Ananya', lastName: 'Rao', phone: '9876543210' }} links={menuLinks(sampleAccount)} onLogIn={() => setAccountMode('login')} onLogOut={() => undefined} /></State>
           </Demo>
           <Demo name="LocationButton, CartButton">
             <State label="Open store" width={220}><LocationButton label="Home" address="12th Main, Indiranagar" etaMinutes={9} /></State>
@@ -369,6 +382,16 @@ export function PreviewPage() {
             <State label="Bill with delivery fee" width={300}><BillSummary bill={smallBill} deliveryFee={25} /></State>
             <State label="Bill with free delivery" width={300}><BillSummary bill={computeBill([line('atta', 1)], billRules)} deliveryFee={25} /></State>
           </Demo>
+          <Demo name="CheckoutHeader"><State label="Default" wide><CheckoutHeader linkAs={Link} onBack={() => undefined} /></State></Demo>
+          <Demo name="PaymentWays">
+            <State label="Default" width={400}><PayDemo /></State>
+            <State label="Cash turned off" width={400}><PayDemo cashOff="Only for orders up to ₹2,000" /></State>
+          </Demo>
+          <Demo name="CheckoutItem and CheckoutFact">
+            <State label="Product" width={400}><ul className="mn-checkout-items"><CheckoutItem line={line('milk', 2)} tint="sky" fallbackIcon={House} /></ul></State>
+            <State label="Address" width={400}><CheckoutFact icon={House} title="Home"><span>{addresses[0].line}</span></CheckoutFact></State>
+          </Demo>
+          <Demo name="PlacedMark"><State label="Plays once"><PlacedMark /></State></Demo>
           <Demo name="CouponRow">
             <State label="Try FRESH10, or a code that fails" width={400}><CouponDemo /></State>
             <State label="In use" width={400}><CouponDemo start="FRESH10" /></State>
@@ -386,6 +409,53 @@ export function PreviewPage() {
             <State label="Sidebar" width={240}><ProductFilters {...filterProps} /></State>
             <State label="Sheet" width={343}><ProductFilters {...filterProps} layout="sheet" inline onClose={() => undefined} /></State>
             <State label="Trigger on phones"><Button icon={SlidersHorizontal}>Filters<Count tone="primary">2</Count></Button></State>
+          </Demo>
+        </Group>
+
+        <Group name="Account">
+          <Demo name="AccountLayout, AccountPage, SettingRow">
+            <State label="Menu and page" wide>
+              <AccountLayout links={accountLinks(sampleAccount)} linkAs={NavLink} onLogOut={() => undefined} style={{ minHeight: 0, padding: 0 }}>
+                <AccountPage title="Profile" linkAs={Link}>
+                  <div className="mn-rows">
+                    <SettingRow label="Name" value="Sneha Patil" action={<Button>Edit</Button>} />
+                    <Switch size="lg" className="mn-setting" label="Offer messages" description="Order updates are always on." defaultChecked />
+                  </div>
+                </AccountPage>
+              </AccountLayout>
+            </State>
+            <State label="Menu on phones" width={343}><AccountLinkList links={accountLinks(sampleAccount)} linkAs={Link} onLogOut={() => undefined} /></State>
+          </Demo>
+          <Demo name="AddressRow">
+            <State label="Default and current, work, not served" width={520}>
+              <ul className="mn-rows">
+                {addresses.map((a, i) => <AddressRow key={a.id} address={a} isDefault={i === 0} current={i === 0} notServed={i === 2} onEdit={() => undefined} onDefault={() => undefined} onDelete={() => setConfirm(true)} />)}
+              </ul>
+            </State>
+          </Demo>
+          <Demo name="OrderRow">
+            <State label="On the way, delivered, many products" width={520}>
+              <ul className="mn-rows">
+                <OrderRow id="ZK-48334" to="/account/orders/ZK-48334" linkAs={Link} status={{ label: 'On the way', tone: 'primary' }} note={{ label: 'Running late', tone: 'warning' }} meta="Today, 11:20 am · 3 items" total={311} photos={orderPhotos(3)} action={<Button variant="primary">Track</Button>} />
+                <OrderRow id="ZK-48328" to="/account/orders/ZK-48328" linkAs={Link} status={{ label: 'Delivered', tone: 'success' }} meta="Today, 10:51 am · 7 items" total={1328} photos={orderPhotos(6)} action={<Button>Order again</Button>} />
+              </ul>
+            </State>
+            <State label="Loading" width={343}><RowsLoading rows={2} photos /></State>
+          </Demo>
+          <Demo name="OrderSteps"><State label="On the way" width={480}><OrderSteps current={3} steps={[{ label: 'Placed', time: '11:20 am' }, { label: 'Accepted', time: '11:21 am' }, { label: 'Packed', time: '11:24 am' }, { label: 'On the way', time: '11:25 am' }, { label: 'Delivered' }]} /></State></Demo>
+          <Demo name="RequestRow, FixRow">
+            <State label="Support requests" width={480}>
+              <ul className="mn-rows">
+                <RequestRow to="/account/requests/TK-1020" linkAs={Link} icon={Leaf} title="Damaged or not fresh" meta="Order ZK-48328 · Today, 11:09 am" status={{ label: 'In progress', tone: 'primary' }} />
+                <RequestRow to="/account/requests/TK-1021" linkAs={Link} icon={Leaf} title="Wrong item" meta="Order ZK-46825 · 13 Dec, 10:00 am" status={{ label: 'Solved', tone: 'success' }} />
+              </ul>
+            </State>
+            <State label="Refund" width={343}><div className="mn-rows"><FixRow title="Refund of ₹142" badge={{ label: 'Refunded', tone: 'success' }} text="Assam tea. Sent to your UPI account, 13 Dec, 10:32 am." /></div></State>
+          </Demo>
+          <Demo name="NameFields, CodeForm, ConfirmDialog">
+            <State label="With an error" width={360}><NameFields first={names.first} last={names.last} errors={{ last: 'A name can’t have numbers' }} onChange={(n) => setNames((prev) => ({ ...prev, ...n }))} /></State>
+            <State label="Code (000000 is wrong)" width={360}><CodeForm autoFocus={false} action="Save" backLabel="Change number" onBack={() => undefined} onDone={() => toast({ title: 'Saved' })} /></State>
+            <State label="Before something is lost"><Button onClick={() => setConfirm(true)}>Delete address</Button></State>
           </Demo>
         </Group>
 
@@ -407,6 +477,7 @@ export function PreviewPage() {
         </Group>
       </main>
 
+      <ConfirmDialog open={confirm} onClose={() => setConfirm(false)} onConfirm={() => undefined} icon={Trash2} title="Delete Home?" text="18, 4th Cross, HAL 2nd Stage" confirm="Delete address" />
       <Modal open={modal} onClose={() => setModal(false)} title="Remove this item?" description="You can add it again later." icon={<IconBox icon={Trash2} tone="danger" size="lg" />} size="sm" footer={<><Button onClick={() => setModal(false)}>Keep</Button><Button variant="primary" onClick={() => setModal(false)}>Remove</Button></>} />
       <Drawer open={drawer} onClose={() => setDrawer(false)} title="Drawer"><Text>Slides in from the right.</Text></Drawer>
       <Sheet open={sheet} onClose={() => setSheet(false)} label="Sheet" title="Sheet"><Text>Slides up from the bottom.</Text></Sheet>

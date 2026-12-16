@@ -1,6 +1,9 @@
 import { createContext, useContext } from 'react';
 import type { Bill, CartLine, Coupon, DeliveryLocation, Pack, Product, StoreBranch } from '@/zapkart/store/types';
 
+/** Something that is different from when it was put in the cart. No price means sold out. */
+export interface CartChange { productId: string; name: string; was: number; price?: number }
+
 export interface ShopState {
   location: DeliveryLocation;
   store: StoreBranch;
@@ -30,6 +33,13 @@ export interface ShopState {
   limitOf: (pack: Pack) => number;
   /** 0 removes the line. */
   setQuantity: (product: Product, pack: Pack, quantity: number) => void;
+  /** What changed in the cart since it was filled. Asked when the shopper goes to checkout. */
+  cartChanges: CartChange[];
+  acceptChanges: () => void;
+  /** After an order is placed: takes out what was ordered, and the coupon. Anything added since stays. */
+  takeOrdered: (lines: { productId: string; packId: string; quantity: number }[]) => void;
+  /** The store ran out: takes it out of the cart and shows it as sold out. */
+  sellOut: (productId: string) => void;
   /** Cart products that a different store does not carry. */
   missingAt: (store: StoreBranch) => Product[];
   /** Switches store and drops the cart lines it cannot deliver. */

@@ -76,10 +76,12 @@ export interface BillSummaryProps extends HTMLAttributes<HTMLElement> {
   deliveryFee: number;
   /** Short version for the cart: items, delivery, handling, then the total with the saving. */
   plain?: boolean;
+  /** "Paid" once the order is placed. Default "To pay". */
+  totalLabel?: string;
 }
 
 /** Every charge on its own line, savings first, total last. */
-export function BillSummary({ bill, deliveryFee, plain, className, ...rest }: BillSummaryProps) {
+export function BillSummary({ bill, deliveryFee, plain, totalLabel = 'To pay', className, ...rest }: BillSummaryProps) {
   const total = useCountUp(bill.total);
   return (
     <section className={cx('mn-bill', plain && 'mn-bill--plain', className)} aria-label="Bill summary" {...rest}>
@@ -94,7 +96,7 @@ export function BillSummary({ bill, deliveryFee, plain, className, ...rest }: Bi
         <div><dt>Handling</dt><dd>{rupees(bill.handling)}</dd></div>
         {bill.couponOff > 0 && <div className="is-saving"><dt>Coupon</dt><dd>−{rupees(bill.couponOff)}</dd></div>}
         <div className="is-total">
-          <dt>{plain ? 'Total' : 'To pay'}{plain && bill.savings + bill.couponOff > 0 && <span>You save {rupees(bill.savings + bill.couponOff)}</span>}</dt>
+          <dt>{plain ? 'Total' : totalLabel}{plain && bill.savings + bill.couponOff > 0 && <span>You save {rupees(bill.savings + bill.couponOff)}</span>}</dt>
           <dd>{rupees(total)}</dd>
         </div>
       </dl>
@@ -113,6 +115,8 @@ export interface CartDrawerProps {
   destination: string;
   freeDeliveryFrom: number;
   deliveryFee: number;
+  /** Smallest item total that can be ordered. */
+  minOrder?: number;
   /** CartItems. */
   children: ReactNode[];
   /** One or two CartItems with quantity 0 that are enough to make delivery free. */
@@ -130,9 +134,10 @@ export interface CartDrawerProps {
  * The total sits right under the charges. The checkout button repeats it and stays on screen.
  */
 export function CartDrawer({
-  open, onClose, bill, store, destination, freeDeliveryFrom, deliveryFee, children, suggestions = [], coupon, onCheckout, onBrowse, inline,
+  open, onClose, bill, store, destination, freeDeliveryFrom, deliveryFee, minOrder = 0, children, suggestions = [], coupon, onCheckout, onBrowse, inline,
 }: CartDrawerProps) {
   const empty = bill.count === 0;
+  const short = minOrder - bill.itemTotal;
   return (
     <Drawer
       open={open}
@@ -152,8 +157,8 @@ export function CartDrawer({
       }
       footer={
         empty ? undefined : (
-          <Button variant="primary" size="lg" disabled={!store.open} onClick={onCheckout} className="mn-cart-checkout">
-            {store.open ? `Go to checkout · ${rupees(bill.total)}` : `Opens at ${store.opensAt}`}
+          <Button variant="primary" size="lg" disabled={!store.open || short > 0} onClick={onCheckout} className="mn-cart-checkout">
+            {!store.open ? `Opens at ${store.opensAt}` : short > 0 ? `Add ${rupees(short)} more to order` : `Go to checkout · ${rupees(bill.total)}`}
           </Button>
         )
       }
