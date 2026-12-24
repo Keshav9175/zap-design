@@ -75,7 +75,7 @@ function Pages() {
   );
 }
 
-const router = createBrowserRouter([{ errorElement: <AppCrash />, children: [{ path: '/components', element: <Components /> }, { path: '*', element: <Pages /> }] }]);
+const router = createBrowserRouter([{ errorElement: <AppCrash />, children: [{ path: '/components', element: <Components /> }, { path: '*', element: <Pages /> }] }], { basename: '/admin' });
 
 export default function App() {
   return (

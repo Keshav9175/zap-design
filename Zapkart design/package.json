@@ -5,9 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "admin": "vite --config zapkart-admin/vite.config.ts",
     "build": "tsc -b && vite build",
-    "build:admin": "tsc -p zapkart-admin && vite build --config zapkart-admin/vite.config.ts",
     "lint": "oxlint",
     "preview": "vite preview"
   },

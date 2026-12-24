@@ -16,7 +16,7 @@
     "moduleDetection": "force",
     "noEmit": true,
     "jsx": "react-jsx",
-    "paths": { "@/*": ["./src/*"] },
+    "paths": { "@/*": ["./src/*"], "@admin/*": ["./src/admin/*"] },
 
     /* Linting */
     "noUnusedLocals": true,
