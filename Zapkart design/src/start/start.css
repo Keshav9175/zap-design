@@ -1,0 +1,58 @@
+/* Start page: pick the designs or the developer version. Looks come from the design system tokens. */
+.st-page { min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg-page); color: var(--fg); }
+.st-top, .st-main-area { width: 100%; max-width: 1104px; margin-inline: auto; padding-inline: var(--gutter); }
+.st-top { padding-block: 24px; }
+.st-main-area { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 24px; padding-bottom: 40px; }
+.st-head h1 { margin: 0; font-size: var(--fs-h2); line-height: 2.25rem; font-weight: var(--fw-semibold); letter-spacing: var(--tracking-heading); text-wrap: balance; }
+.st-head h1:focus { outline: none; }
+.st-back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin-left: -4px; padding-right: 8px; border-radius: var(--r-sm); color: var(--fg-secondary); font-size: var(--fs-md); text-decoration: none; }
+.st-back:hover { color: var(--fg); }
+.st-back svg { width: 20px; height: 20px; }
+
+.st-cards { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
+.st-card { position: relative; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: var(--r-xl); background: var(--bg-surface); transition: border-color 160ms ease-out, box-shadow 160ms ease-out; }
+.st-card:hover { border-color: var(--border-strong); box-shadow: var(--sh-md); }
+
+/* Picture: real ZapKart screens, cut off by the edge of the card */
+.st-art { position: relative; height: 176px; overflow: hidden; }
+.st-art--mint { background: var(--tint-mint); }
+.st-art--sky { background: var(--tint-sky); }
+.st-art--butter { background: var(--tint-butter); }
+.st-art img { display: block; max-width: none; height: auto; }
+.st-shot, .st-window { position: absolute; border-radius: var(--r-md); box-shadow: 0 0 0 1px rgb(17 17 17 / 0.06), 0 12px 32px rgb(17 17 17 / 0.12); transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1); }
+.st-shot--back { top: 24px; left: 24px; width: 72%; }
+.st-shot--front { top: 72px; right: 24px; width: 60%; }
+.st-window { top: 24px; left: 24px; right: 24px; max-width: 440px; margin-inline: auto; overflow: hidden; background: var(--bg-surface); }
+.st-window img { width: 100%; }
+.st-address { display: block; padding: 6px 12px; border-bottom: 1px solid var(--border); color: var(--fg-secondary); font-size: var(--fs-xs); line-height: 1rem; text-align: center; }
+
+.st-body { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 20px; }
+.st-body h2 { margin: 0; font-size: var(--fs-h3); line-height: 1.75rem; font-weight: var(--fw-semibold); }
+.st-body p { margin: 0; color: var(--fg-secondary); font-size: var(--fs-md); line-height: 1.5rem; text-wrap: pretty; }
+.st-body .st-note { display: flex; gap: 8px; color: var(--fg); }
+.st-note svg { flex: none; width: 18px; height: 18px; margin-top: 2px; color: var(--fg-secondary); }
+.st-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 12px; }
+.st-actions .mn-btn { height: 44px; }
+
+/* The whole card opens its main link. A second link stays on top of it. */
+/* The usual pressed shrink would move the click area off the card mid-click, so the card shows the press instead. */
+.st-main.mn-btn, .st-main.mn-btn:active { position: static; transform: none; }
+.st-card:has(.st-main:active) { border-color: var(--border-strong); box-shadow: none; }
+.st-main::after { content: ''; position: absolute; inset: 0; }
+.st-side.mn-btn { position: relative; z-index: 2; }
+
+@media (min-width: 768px) {
+  .st-main-area { gap: 32px; padding-bottom: 88px; }
+  .st-head h1 { font-size: var(--fs-h1); line-height: 2.75rem; }
+  .st-cards { grid-template-columns: 1fr 1fr; gap: 24px; }
+  .st-art { height: 208px; }
+  .st-shot--back { top: 32px; left: 32px; }
+  .st-shot--front { top: 104px; right: 32px; }
+  .st-window { top: 32px; }
+  .st-body { padding: 24px; }
+}
+@media (min-width: 1024px) { .st-art { height: 272px; } }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .st-card:hover .st-shot--front, .st-card:hover .st-window { transform: translateY(-8px); }
+}
+@media (prefers-reduced-motion: reduce) { .st-card, .st-shot, .st-window { transition: none; } }
